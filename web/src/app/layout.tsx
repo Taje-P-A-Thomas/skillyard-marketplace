@@ -4,6 +4,7 @@ import { SessionProvider } from "@/components/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: "Skillyard", statusBarStyle: "default" },
   title: "Skillyard · hire local talent in Jamaica",
   description: "A concept services marketplace: find designers, photographers, tutors, tradespeople and more, with payments held safely until the work is approved.",
 };
