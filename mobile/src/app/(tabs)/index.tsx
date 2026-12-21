@@ -83,7 +83,7 @@ export default function Explore() {
         </View>
         {popular.loading && !popular.data ? <View style={{ height: 200 }}><Loading /></View> : popular.error ? <View style={{ height: 220 }}><ErrorBox message={popular.error} onRetry={() => popular.reload()} /></View> : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingVertical: 12 }}>
-            {popular.data?.listings.slice(0, 6).map((l) => <GigCard key={l.id} l={l} wide />)}
+            {popular.data?.listings.slice(0, 6).map((l, i) => <GigCard index={i} key={l.id} l={l} wide />)}
           </ScrollView>
         )}
       </View>
@@ -91,7 +91,7 @@ export default function Explore() {
       <View style={{ paddingHorizontal: 20, marginTop: 14 }}>
         <Text style={ui.h2}>New on Skillyard</Text>
         <View style={{ gap: 14, marginTop: 12 }}>
-          {fresh.data?.listings.slice(0, 6).map((l) => <GigCard key={l.id} l={l} />)}
+          {fresh.data?.listings.slice(0, 6).map((l, i) => <GigCard index={i} key={l.id} l={l} />)}
         </View>
       </View>
 

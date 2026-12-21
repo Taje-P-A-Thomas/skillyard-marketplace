@@ -111,7 +111,7 @@ export default function Gig() {
           {l.more.length ? (
             <View style={{ gap: 10 }}>
               <Text style={ui.h2}>More from {l.seller_name.split(' ')[0]}</Text>
-              {l.more.slice(0, 3).map((m) => <GigCard key={m.id} l={m} />)}
+              {l.more.slice(0, 3).map((m, i) => <GigCard index={i} key={m.id} l={m} />)}
             </View>
           ) : null}
         </View>

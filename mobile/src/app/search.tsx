@@ -57,7 +57,7 @@ export default function Search() {
           data={data?.listings ?? []}
           keyExtractor={(l) => String(l.id)}
           contentContainerStyle={{ padding: 18, gap: 14 }}
-          renderItem={({ item }) => <GigCard l={item} />}
+          renderItem={({ item, index }) => <GigCard index={index} l={item} />}
           ListEmptyComponent={<Empty icon="search" title="Nothing matches yet" body="Try another word or a different category." />}
         />
       )}

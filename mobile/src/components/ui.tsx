@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cat, initials, STATUS } from '../lib/data';
 import { goBack } from '../lib/nav';
 import { colors, shadow } from '../lib/theme';
+import { Shimmer } from './Motion';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -118,8 +119,23 @@ export function Header({ title, subtitle, back, right }: { title: string; subtit
   );
 }
 
+/** Skeleton cards while data loads, so the screen keeps its shape. */
 export function Loading() {
-  return <View style={styles.center}><ActivityIndicator color={colors.accent} size="large" /></View>;
+  return (
+    <View style={{ flex: 1, padding: 20, gap: 14 }} accessibilityLabel="Loading">
+      <Shimmer style={{ height: 28, width: '55%' }} />
+      <Shimmer style={{ height: 120 }} />
+      {[0, 1, 2, 3].map((i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Shimmer style={{ width: 44, height: 44, borderRadius: 22 }} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Shimmer style={{ height: 14, width: '70%' }} />
+            <Shimmer style={{ height: 12, width: '40%' }} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {

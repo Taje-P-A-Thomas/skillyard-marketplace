@@ -21,6 +21,7 @@ This is a portfolio concept. The brand, people and listings are made up, and no 
 
 ## What's in it
 
+- **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. Screens show skeleton cards while data loads.
 | Folder | What it is |
 |---|---|
 | `web/` | Next.js 16 web app and the API that the phone app also uses |
