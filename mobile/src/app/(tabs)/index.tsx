@@ -43,6 +43,7 @@ export default function Explore() {
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, marginTop: 18, paddingLeft: 14, paddingRight: 6, height: 52 }}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
+            accessibilityLabel="Search services"
             value={q}
             onChangeText={setQ}
             onSubmitEditing={search}
@@ -79,7 +80,7 @@ export default function Explore() {
       <View style={{ marginTop: 26 }}>
         <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text style={ui.h2}>Popular right now</Text>
-          <Pressable onPress={() => router.push({ pathname: '/search', params: { sort: 'popular' } })}><Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text></Pressable>
+          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push({ pathname: '/search', params: { sort: 'popular' } })}><Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text></Pressable>
         </View>
         {popular.loading && !popular.data ? <View style={{ height: 200 }}><Loading /></View> : popular.error ? <View style={{ height: 220 }}><ErrorBox message={popular.error} onRetry={() => popular.reload()} /></View> : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingVertical: 12 }}>

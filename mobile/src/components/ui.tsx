@@ -23,7 +23,7 @@ export function GigArt({ category, height = 120, radius = 16, size = 40, style }
 export function Avatar({ name, color, size = 36 }: { name: string; color: string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.36 }}>{initials(name)}</Text>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: Math.max(11, size * 0.36) }}>{initials(name)}</Text>
     </View>
   );
 }
@@ -77,7 +77,7 @@ export function Button({ title, onPress, kind = 'primary', icon, disabled, busy,
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={fg} /> : (
+      {busy ? <ActivityIndicator accessibilityLabel="Loading" color={fg} /> : (
         <>
           {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
           <Text style={{ color: fg, fontWeight: '700', fontSize: 15 }}>{title}</Text>
@@ -96,7 +96,7 @@ export function Field(props: TextInputProps & { label?: string }) {
   return (
     <View style={{ gap: 6 }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TextInput placeholderTextColor={colors.textMuted} {...rest} style={[styles.input, rest.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }, style]} />
+      <TextInput accessibilityLabel={label || rest.placeholder} placeholderTextColor={colors.textMuted} {...rest} style={[styles.input, rest.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }, style]} />
     </View>
   );
 }

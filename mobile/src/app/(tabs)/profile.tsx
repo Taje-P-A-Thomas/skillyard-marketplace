@@ -69,7 +69,7 @@ export default function Profile() {
         <Card style={{ gap: 8 }}>
           <Text style={ui.h2}>About Skillyard</Text>
           <Text style={{ color: colors.textDim, lineHeight: 20 }}>A portfolio concept of a local services marketplace for Jamaica. The people, services and payments are made up. Payments go into a mock escrow, and no real money moves.</Text>
-          <Pressable onPress={() => Linking.openURL(API_URL)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+          <Pressable onPress={() => Linking.openURL(API_URL)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 32 }}>
             <Ionicons name="globe-outline" size={16} color={colors.accent} />
             <Text style={{ color: colors.accent, fontWeight: '700' }}>Open the Skillyard website</Text>
           </Pressable>

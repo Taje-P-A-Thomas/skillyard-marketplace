@@ -22,6 +22,7 @@ This is a portfolio concept. The brand, people and listings are made up, and no 
 ## What's in it
 
 - **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. Screens show skeleton cards while data loads.
+- **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points, and no text is smaller than 11 points. Checked with axe-core on every screen of the test flow.
 | Folder | What it is |
 |---|---|
 | `web/` | Next.js 16 web app and the API that the phone app also uses |

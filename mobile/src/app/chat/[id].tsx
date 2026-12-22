@@ -85,7 +85,7 @@ export default function Chat() {
           <Ionicons name="chevron-forward" size={16} color={colors.accentDark} />
         </Pressable>
       )}
-      <FlatList
+      <FlatList focusable accessibilityLabel="Messages"
         ref={list}
         data={msgs}
         keyExtractor={(m) => String(m.id)}
@@ -103,13 +103,13 @@ export default function Chat() {
           return (
             <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.accent : colors.surface, borderRadius: 18, borderBottomRightRadius: mine ? 4 : 18, borderBottomLeftRadius: mine ? 18 : 4, paddingHorizontal: 14, paddingVertical: 9, borderWidth: mine ? 0 : 1, borderColor: colors.border }}>
               <Text style={{ color: mine ? '#fff' : colors.text, fontSize: 15, lineHeight: 21 }}>{m.body}</Text>
-              <Text style={{ color: mine ? 'rgba(255,255,255,0.75)' : colors.textMuted, fontSize: 11, marginTop: 3, alignSelf: 'flex-end' }}>{clock(m.created_at)}</Text>
+              <Text style={{ color: mine ? 'rgba(255,255,255,0.92)' : colors.textMuted, fontSize: 11, marginTop: 3, alignSelf: 'flex-end' }}>{clock(m.created_at)}</Text>
             </View>
           );
         }}
       />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 8, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
-        <TextInput value={text} onChangeText={setText} placeholder="Message" placeholderTextColor={colors.textMuted} multiline style={{ flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: 15, color: colors.text }} onSubmitEditing={send} blurOnSubmit={false} />
+        <TextInput accessibilityLabel="Message" value={text} onChangeText={setText} placeholder="Message" placeholderTextColor={colors.textMuted} multiline style={{ flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: 15, color: colors.text }} onSubmitEditing={send} blurOnSubmit={false} />
         <Pressable accessibilityLabel="Send" onPress={send} disabled={sending || !text.trim()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? colors.accent : colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="send" size={18} color={text.trim() ? '#fff' : colors.textMuted} />
         </Pressable>
