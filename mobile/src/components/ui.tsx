@@ -20,10 +20,19 @@ export function GigArt({ category, height = 120, radius = 16, size = 40, style }
   );
 }
 
+/** White initials, or dark ones on light or mid-tone colours, so they stay readable. */
+function inkOn(hex: string) {
+  const h = hex.replace('#', '');
+  if (h.length !== 6) return '#fff';
+  const ch = [0, 2, 4].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  return 1.05 / (L + 0.05) >= 4.5 ? '#fff' : '#0B1F1A';
+}
+
 export function Avatar({ name, color, size = 36 }: { name: string; color: string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#fff', fontWeight: '800', fontSize: Math.max(11, size * 0.36) }}>{initials(name)}</Text>
+      <Text style={{ color: inkOn(color), fontWeight: '800', fontSize: Math.max(11, size * 0.36) }}>{initials(name)}</Text>
     </View>
   );
 }
