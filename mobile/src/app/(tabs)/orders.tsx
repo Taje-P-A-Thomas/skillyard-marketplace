@@ -45,12 +45,12 @@ function BuyerOrders() {
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 12, paddingTop: 4 }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => reload()} tintColor={colors.accent} />}>
       {needs ? (
-        <View style={{ backgroundColor: colors.amberSoft, borderRadius: 14, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ backgroundColor: colors.amberSoft, borderRadius: 16, padding: 12, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Ionicons name="hourglass-outline" size={18} color={colors.amber} />
           <Text style={{ color: colors.amber, fontWeight: '700', flex: 1 }}>{needs} delivery {needs === 1 ? 'is' : 'are'} waiting for your approval</Text>
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: 12, padding: 4 }}>
+      <View style={{ flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: 14, padding: 4 }}>
         {(['active', 'done'] as const).map((t) => (
           <Pressable key={t} onPress={() => setTab(t)} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, backgroundColor: tab === t ? colors.surface : 'transparent', alignItems: 'center' }}>
             <Text style={{ fontWeight: '700', color: tab === t ? colors.text : colors.textDim }}>{t === 'active' ? `Active (${active.length})` : `Past (${done.length})`}</Text>
@@ -94,11 +94,11 @@ function SellerDashboard() {
   const open = data.orders.filter((o) => ['in_progress', 'delivered', 'disputed'].includes(o.status));
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14, paddingTop: 4 }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => reload()} tintColor={colors.accent} />}>
-      <LinearGradient colors={['#065F46', '#10B981']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 20, padding: 18, gap: 4 }}>
+      <LinearGradient colors={['#065F46', '#10B981']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 23, padding: 18, gap: 4 }}>
         <Text style={{ color: 'rgba(255,255,255,0.85)', fontWeight: '600' }}>Wallet balance</Text>
         <Text style={{ color: '#fff', fontSize: 32, fontWeight: '900' }}>{money(s.wallet)}</Text>
         <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>{money(s.pending)} still held in escrow on open orders</Text>
-        <Pressable onPress={withdraw} disabled={busy || s.wallet <= 0} style={{ marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, opacity: s.wallet <= 0 ? 0.6 : 1 }}>
+        <Pressable onPress={withdraw} disabled={busy || s.wallet <= 0} style={{ marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, opacity: s.wallet <= 0 ? 0.6 : 1 }}>
           <Text style={{ color: colors.accentDark, fontWeight: '800' }}>{busy ? 'Sending...' : 'Withdraw to bank'}</Text>
         </Pressable>
       </LinearGradient>

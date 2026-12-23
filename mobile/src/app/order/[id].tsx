@@ -165,13 +165,13 @@ export default function OrderScreen() {
           <Text style={ui.h2}>Brief from {o.buyer_name.split(' ')[0]}</Text>
           <Text style={{ color: colors.text, fontSize: 15, lineHeight: 21 }}>{o.requirements || 'No brief added.'}</Text>
           {o.delivery_note ? (
-            <View style={{ marginTop: 6, backgroundColor: colors.amberSoft, padding: 12, borderRadius: 12, gap: 4 }}>
+            <View style={{ marginTop: 6, backgroundColor: colors.amberSoft, padding: 12, borderRadius: 14, gap: 4 }}>
               <Text style={{ fontWeight: '800', color: colors.amber }}>Delivery</Text>
               <Text style={{ color: colors.text, lineHeight: 20 }}>{o.delivery_note}</Text>
             </View>
           ) : null}
           {o.dispute_reason ? (
-            <View style={{ marginTop: 6, backgroundColor: colors.dangerSoft, padding: 12, borderRadius: 12, gap: 4 }}>
+            <View style={{ marginTop: 6, backgroundColor: colors.dangerSoft, padding: 12, borderRadius: 14, gap: 4 }}>
               <Text style={{ fontWeight: '800', color: colors.danger }}>Dispute</Text>
               <Text style={{ color: colors.text, lineHeight: 20 }}>{o.dispute_reason}</Text>
             </View>

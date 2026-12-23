@@ -11,7 +11,7 @@ export function GigCard({ l, wide, index = 0 }: { l: Listing; wide?: boolean; in
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push(`/gig/${l.id}`)}
-        style={({ pressed }) => [{ backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', opacity: pressed ? 0.92 : 1, ...shadow }, wide ? { width: 260 } : null]}
+        style={({ pressed }) => [{ backgroundColor: colors.surface, borderRadius: 21, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', opacity: pressed ? 0.92 : 1, ...shadow }, wide ? { width: 260 } : null]}
       >
         <GigArt category={l.category} height={wide ? 110 : 120} radius={0} />
         <View style={{ padding: 14, gap: 8 }}>

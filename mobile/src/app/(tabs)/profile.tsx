@@ -53,7 +53,7 @@ export default function Profile() {
           {ROLES.map((r) => (
             <Pressable key={r.role} onPress={() => run(r.role, () => demo(r.role))} disabled={!!busy}>
               <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderColor: user?.role === r.role ? colors.accent : colors.border }}>
-                <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={r.icon} size={22} color={colors.accentDark} />
                 </View>
                 <View style={{ flex: 1 }}>

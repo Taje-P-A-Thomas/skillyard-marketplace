@@ -72,14 +72,14 @@ export default function Chat() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Header back title={other.name} subtitle={info.listing_title} right={<Avatar name={other.name} color={other.color} size={36} />} />
       {order ? (
-        <Pressable onPress={() => router.push(`/order/${order.id}`)} style={{ marginHorizontal: 18, marginBottom: 8, padding: 12, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable onPress={() => router.push(`/order/${order.id}`)} style={{ marginHorizontal: 18, marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="cube-outline" size={18} color={colors.accent} />
           <Text style={{ flex: 1, color: colors.text, fontWeight: '600' }} numberOfLines={1}>Order #{order.id} · {money(order.price)}</Text>
           <StatusBadge status={order.status} />
           <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </Pressable>
       ) : (
-        <Pressable onPress={() => router.push(`/gig/${info.listing_id}`)} style={{ marginHorizontal: 18, marginBottom: 8, padding: 12, borderRadius: 14, backgroundColor: colors.accentSoft, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable onPress={() => router.push(`/gig/${info.listing_id}`)} style={{ marginHorizontal: 18, marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: colors.accentSoft, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="pricetag-outline" size={18} color={colors.accentDark} />
           <Text style={{ flex: 1, color: colors.accentDark, fontWeight: '700' }} numberOfLines={1}>View the service and book</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.accentDark} />
@@ -94,14 +94,14 @@ export default function Chat() {
         ListEmptyComponent={<Text style={{ textAlign: 'center', color: colors.textMuted, marginTop: 40 }}>Say hello and describe what you need.</Text>}
         renderItem={({ item: m }) => {
           if (m.kind === 'event') return (
-            <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: colors.surface2, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, maxWidth: '92%' }}>
+            <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: colors.surface2, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, maxWidth: '92%' }}>
               <Ionicons name="information-circle" size={15} color={colors.textDim} />
               <Text style={{ color: colors.textDim, fontSize: 13, flexShrink: 1 }}>{m.body}</Text>
             </View>
           );
           const mine = m.sender_id === user?.id;
           return (
-            <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.accent : colors.surface, borderRadius: 18, borderBottomRightRadius: mine ? 4 : 18, borderBottomLeftRadius: mine ? 18 : 4, paddingHorizontal: 14, paddingVertical: 9, borderWidth: mine ? 0 : 1, borderColor: colors.border }}>
+            <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.accent : colors.surface, borderRadius: 21, borderBottomRightRadius: mine ? 4 : 18, borderBottomLeftRadius: mine ? 18 : 4, paddingHorizontal: 14, paddingVertical: 9, borderWidth: mine ? 0 : 1, borderColor: colors.border }}>
               <Text style={{ color: mine ? '#fff' : colors.text, fontSize: 15, lineHeight: 21 }}>{m.body}</Text>
               <Text style={{ color: mine ? 'rgba(255,255,255,0.92)' : colors.textMuted, fontSize: 11, marginTop: 3, alignSelf: 'flex-end' }}>{clock(m.created_at)}</Text>
             </View>
@@ -109,7 +109,7 @@ export default function Chat() {
         }}
       />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 8, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
-        <TextInput accessibilityLabel="Message" value={text} onChangeText={setText} placeholder="Message" placeholderTextColor={colors.textMuted} multiline style={{ flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: 15, color: colors.text }} onSubmitEditing={send} blurOnSubmit={false} />
+        <TextInput accessibilityLabel="Message" value={text} onChangeText={setText} placeholder="Message" placeholderTextColor={colors.textMuted} multiline style={{ flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.bg, borderRadius: 25, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: 15, color: colors.text }} onSubmitEditing={send} blurOnSubmit={false} />
         <Pressable accessibilityLabel="Send" onPress={send} disabled={sending || !text.trim()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? colors.accent : colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="send" size={18} color={text.trim() ? '#fff' : colors.textMuted} />
         </Pressable>

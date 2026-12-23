@@ -10,6 +10,7 @@ import { useApi } from '../../lib/api';
 import { CATEGORIES, type Listing } from '../../lib/data';
 import { useSession } from '../../lib/session';
 import { colors } from '../../lib/theme';
+import { Image as RNImage } from 'react-native';
 
 export default function Explore() {
   const insets = useSafeAreaInsets();
@@ -25,11 +26,9 @@ export default function Explore() {
       contentContainerStyle={{ paddingBottom: 32 }}
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => { popular.reload(); fresh.reload(); }} tintColor={colors.accent} />}
     >
-      <LinearGradient colors={['#065F46', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 26, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+      <LinearGradient colors={['#065F46', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 26, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="storefront" size={18} color="#fff" />
-          </View>
+          <RNImage source={require('../../../assets/logo.png')} style={{ width: 34, height: 34, borderRadius: 12 }} accessibilityLabel="Skillyard logo" />
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20, letterSpacing: -0.4, flex: 1 }}>skillyard</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
             <Ionicons name="location" size={13} color="#fff" />
@@ -40,7 +39,7 @@ export default function Explore() {
           {user ? `Wah gwaan, ${user.name.split(' ')[0]}.` : 'Hire the best local talent.'}
         </Text>
         <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, marginTop: 6 }}>Pay into escrow. Release it when you're happy.</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, marginTop: 18, paddingLeft: 14, paddingRight: 6, height: 52 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, marginTop: 18, paddingLeft: 14, paddingRight: 6, height: 52 }}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
             accessibilityLabel="Search services"
@@ -52,7 +51,7 @@ export default function Explore() {
             placeholderTextColor={colors.textMuted}
             style={{ flex: 1, fontSize: 15, color: colors.text, paddingHorizontal: 10, height: '100%' }}
           />
-          <Pressable accessibilityLabel="Search" onPress={search} style={{ backgroundColor: colors.accent, borderRadius: 12, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityLabel="Search" onPress={search} style={{ backgroundColor: colors.accent, borderRadius: 14, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="arrow-forward" size={18} color="#fff" />
           </Pressable>
         </View>
@@ -66,9 +65,9 @@ export default function Explore() {
               key={c.id}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/search', params: { category: c.id } })}
-              style={({ pressed }) => ({ width: '21%', flexGrow: 1, minWidth: 70, alignItems: 'center', gap: 7, paddingVertical: 12, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.85 : 1 })}
+              style={({ pressed }) => ({ width: '21%', flexGrow: 1, minWidth: 70, alignItems: 'center', gap: 7, paddingVertical: 12, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.85 : 1 })}
             >
-              <LinearGradient colors={[c.from, c.to]} style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+              <LinearGradient colors={[c.from, c.to]} style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={c.icon} size={20} color="#fff" />
               </LinearGradient>
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text, textAlign: 'center' }} numberOfLines={1}>{c.name.split(' ')[0]}</Text>
@@ -96,7 +95,7 @@ export default function Explore() {
         </View>
       </View>
 
-      <View style={{ marginHorizontal: 20, marginTop: 24, padding: 18, borderRadius: 18, backgroundColor: colors.accentSoft, gap: 10 }}>
+      <View style={{ marginHorizontal: 20, marginTop: 24, padding: 18, borderRadius: 21, backgroundColor: colors.accentSoft, gap: 10 }}>
         <Text style={{ fontWeight: '800', color: colors.accentDark, fontSize: 16 }}>How escrow works</Text>
         {[
           ['card', 'You pay when you book. Skillyard holds the money.'],

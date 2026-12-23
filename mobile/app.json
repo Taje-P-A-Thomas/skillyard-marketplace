@@ -18,7 +18,7 @@
     "android": {
       "package": "com.tajethomas.skillyard",
       "adaptiveIcon": {
-        "backgroundColor": "#047857",
+        "backgroundColor": "#047A58",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,7 +40,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
+          "imageWidth": 180,
           "backgroundColor": "#F6F7F4"
         }
       ]

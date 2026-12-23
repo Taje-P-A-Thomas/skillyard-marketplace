@@ -45,6 +45,6 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 110, alignItems: 'center', paddingHorizontal: 24 },
-  toast: { backgroundColor: colors.ink, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 11, maxWidth: 420 },
+  toast: { backgroundColor: colors.ink, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 11, maxWidth: 420 },
   toastText: { color: '#fff', fontSize: 14, fontWeight: '600', textAlign: 'center' },
 });

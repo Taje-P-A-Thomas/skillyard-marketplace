@@ -35,7 +35,7 @@ export default function Search() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Header back title={title} subtitle={data ? `${data.listings.length} services` : undefined} />
       <View style={{ paddingHorizontal: 18, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, height: 46 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, height: 46 }}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput accessibilityLabel="Search services" value={text} onChangeText={setText} onSubmitEditing={() => setQ(text.trim())} returnKeyType="search" placeholder="Search services" placeholderTextColor={colors.textMuted} style={{ flex: 1, paddingHorizontal: 10, fontSize: 15, color: colors.text, height: '100%' }} />
           {text ? <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Clear search" onPress={() => { setText(''); setQ(''); }}><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable> : null}

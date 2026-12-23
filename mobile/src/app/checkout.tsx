@@ -62,7 +62,7 @@ export default function Checkout() {
           <Text style={ui.h2}>Package</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {(['basic', 'standard', 'premium'] as PackageName[]).map((k) => (
-              <Pressable key={k} onPress={() => setPkg(k)} style={{ flex: 1, padding: 12, borderRadius: 14, borderWidth: 2, borderColor: pkg === k ? colors.accent : colors.border, backgroundColor: pkg === k ? colors.accentSoft : colors.surface, gap: 2 }}>
+              <Pressable key={k} onPress={() => setPkg(k)} style={{ flex: 1, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: pkg === k ? colors.accent : colors.border, backgroundColor: pkg === k ? colors.accentSoft : colors.surface, gap: 2 }}>
                 <Text style={{ fontWeight: '800', color: colors.text }}>{pkgLabel(k)}</Text>
                 <Text style={{ color: colors.textDim, fontSize: 13 }}>{money(l.packages[k].price)}</Text>
                 <Text style={{ color: colors.textMuted, fontSize: 12 }}>{l.packages[k].days} days</Text>
@@ -78,8 +78,8 @@ export default function Checkout() {
           <Text style={{ color: colors.textDim, fontSize: 13 }}>Demo cards only. Nothing is charged.</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {CARDS.map((c) => (
-              <Pressable key={c.id} onPress={() => setCard(c.id)} style={{ flex: 1, borderRadius: 16, borderWidth: 2, borderColor: card === c.id ? colors.accent : 'transparent' }}>
-                <LinearGradient colors={[c.from, c.to]} style={{ borderRadius: 14, padding: 14, height: 92, justifyContent: 'space-between' }}>
+              <Pressable key={c.id} onPress={() => setCard(c.id)} style={{ flex: 1, borderRadius: 18, borderWidth: 2, borderColor: card === c.id ? colors.accent : 'transparent' }}>
+                <LinearGradient colors={[c.from, c.to]} style={{ borderRadius: 16, padding: 14, height: 92, justifyContent: 'space-between' }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ color: '#fff', fontWeight: '800' }}>{c.brand}</Text>
                     {card === c.id ? <Ionicons name="checkmark-circle" size={18} color="#fff" /> : null}
