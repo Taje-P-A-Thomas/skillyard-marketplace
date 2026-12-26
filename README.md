@@ -1,5 +1,7 @@
 # Skillyard
 
+![CI](https://github.com/Taje-P-A-Thomas/skillyard-marketplace/actions/workflows/ci.yml/badge.svg)
+
 A local services marketplace for Jamaica, in the spirit of Fiverr. Designers, photographers, tutors, plumbers, braiders and caterers list their services; buyers book them, chat, pay into escrow and release the money when they're happy with the work.
 
 This is a portfolio concept. The brand, people and listings are made up, and no real money moves: payments are a mock escrow ledger.
@@ -127,3 +129,8 @@ eas build -p ios --profile preview
 ```
 
 `eas build` asks you to sign in to your Apple developer account and creates the certificates. When the build finishes, open its link on the iPhone to install. For TestFlight or the App Store, use `--profile production` and then `eas submit -p ios`.
+
+## Checks
+`npm test` runs the unit tests, `npm run lint` and `npm run format:check` run ESLint and Prettier, and `npm run typecheck` runs TypeScript.
+In this repo each of `mobile/` and `web/` has its own copy of these scripts; run them inside that folder.
+GitHub Actions runs all four on every push to main (the CI badge above).
