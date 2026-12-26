@@ -79,7 +79,7 @@ export default function Explore() {
       <View style={{ marginTop: 26 }}>
         <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text style={ui.h2}>Popular right now</Text>
-          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push({ pathname: '/search', params: { sort: 'popular' } })}><Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text></Pressable>
+          <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push({ pathname: '/search', params: { sort: 'popular' } })}><Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text></Pressable>
         </View>
         {popular.loading && !popular.data ? <View style={{ height: 200 }}><Loading /></View> : popular.error ? <View style={{ height: 220 }}><ErrorBox message={popular.error} onRetry={() => popular.reload()} /></View> : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingVertical: 12 }}>
