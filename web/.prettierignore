@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+build/
+public/
+package-lock.json
+next-env.d.ts
+*.min.js
+# Prose is left as written.
+*.md

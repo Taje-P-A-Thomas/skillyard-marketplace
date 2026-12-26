@@ -1,0 +1,13 @@
+node_modules/
+dist/
+web-build/
+.expo/
+android/
+ios/
+public/
+assets/
+package-lock.json
+*.min.js
+.claude/
+# Prose is left as written.
+*.md
