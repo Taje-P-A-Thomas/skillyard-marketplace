@@ -15,6 +15,13 @@ const SORTS = [
   { id: 'new', label: 'Newest' },
 ];
 
+/** A filter chip; defined once here so it isn't recreated on every render. */
+const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
+  <Pressable onPress={onPress} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surface, borderWidth: 1, borderColor: on ? colors.ink : colors.border }}>
+    <Text style={{ color: on ? '#fff' : colors.text, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+  </Pressable>
+);
+
 export default function Search() {
   const p = useLocalSearchParams<{ q?: string; category?: string; sort?: string }>();
   const [text, setText] = useState(p.q ?? '');
@@ -24,12 +31,6 @@ export default function Search() {
   const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(category ? { category } : {}), sort }).toString();
   const { data, error, loading, reload } = useApi<{ listings: Listing[] }>(`/api/listings?${qs}`);
   const title = category ? cat(category).name : q ? `"${q}"` : 'All services';
-
-  const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
-    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surface, borderWidth: 1, borderColor: on ? colors.ink : colors.border }}>
-      <Text style={{ color: on ? '#fff' : colors.text, fontWeight: '700', fontSize: 13 }}>{label}</Text>
-    </Pressable>
-  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
