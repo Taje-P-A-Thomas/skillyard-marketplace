@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 const TOKEN_KEY = 'skillyard_token';
-const DEFAULT_API = (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? 'https://skillyard-marketplace.vercel.app';
+const DEFAULT_API =
+  (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ??
+  'https://skillyard-marketplace.vercel.app';
 
 /** On web you can point the app at another server with ?api=https://... (kept for the session). */
 function resolveApi() {
@@ -40,7 +42,12 @@ export async function saveToken(t: string | null) {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -69,25 +76,37 @@ export function useApi<T = any>(path: string | null, pollMs?: number) {
   const [loading, setLoading] = useState(!!path);
   const alive = useRef(true);
 
-  const load = useCallback(async (quiet = false) => {
-    if (!path) return;
-    if (!quiet) setLoading(true);
-    try {
-      const d = await api<T>(path);
-      if (alive.current) { setData(d); setError(null); }
-    } catch (e) {
-      if (alive.current && !quiet) setError((e as Error).message);
-    } finally {
-      if (alive.current) setLoading(false);
-    }
-  }, [path]);
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!path) return;
+      if (!quiet) setLoading(true);
+      try {
+        const d = await api<T>(path);
+        if (alive.current) {
+          setData(d);
+          setError(null);
+        }
+      } catch (e) {
+        if (alive.current && !quiet) setError((e as Error).message);
+      } finally {
+        if (alive.current) setLoading(false);
+      }
+    },
+    [path],
+  );
 
   useEffect(() => {
     alive.current = true;
     load();
-    if (!pollMs) return () => { alive.current = false; };
+    if (!pollMs)
+      return () => {
+        alive.current = false;
+      };
     const t = setInterval(() => load(true), pollMs);
-    return () => { alive.current = false; clearInterval(t); };
+    return () => {
+      alive.current = false;
+      clearInterval(t);
+    };
   }, [load, pollMs]);
 
   return { data, error, loading, reload: load, setData };

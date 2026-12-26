@@ -1,6 +1,17 @@
 "use client";
 
-import { Camera, GraduationCap, Laptop, Palette, PenLine, Sparkles, Star, UtensilsCrossed, Wrench, type LucideIcon } from "lucide-react";
+import {
+  Camera,
+  GraduationCap,
+  Laptop,
+  Palette,
+  PenLine,
+  Sparkles,
+  Star,
+  UtensilsCrossed,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 export const CATS: { id: string; name: string; icon: LucideIcon; from: string; to: string }[] = [
@@ -15,11 +26,22 @@ export const CATS: { id: string; name: string; icon: LucideIcon; from: string; t
 ];
 export const cat = (id: string) => CATS.find((c) => c.id === id) || CATS[0];
 
-export function GigArt({ category, className = "", size = 40 }: { category: string; className?: string; size?: number }) {
+export function GigArt({
+  category,
+  className = "",
+  size = 40,
+}: {
+  category: string;
+  className?: string;
+  size?: number;
+}) {
   const c = cat(category);
   const Icon = c.icon;
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden ${className}`} style={{ background: `linear-gradient(135deg, ${c.from}, ${c.to})` }}>
+    <div
+      className={`relative flex items-center justify-center overflow-hidden ${className}`}
+      style={{ background: `linear-gradient(135deg, ${c.from}, ${c.to})` }}
+    >
       <div className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/15" />
       <div className="absolute -bottom-14 -left-8 h-32 w-32 rounded-full bg-white/10" />
       <Icon size={size} className="relative text-white drop-shadow" strokeWidth={1.8} />
@@ -30,7 +52,10 @@ export function GigArt({ category, className = "", size = 40 }: { category: stri
 export function Avatar({ name, color, size = 36 }: { name: string; color: string; size?: number }) {
   const parts = (name || "?").split(" ");
   return (
-    <div className="flex shrink-0 items-center justify-center rounded-full font-bold text-white" style={{ background: color, width: size, height: size, fontSize: size * 0.38 }}>
+    <div
+      className="flex shrink-0 items-center justify-center rounded-full font-bold text-white"
+      style={{ background: color, width: size, height: size, fontSize: size * 0.38 }}
+    >
       {(parts[0][0] + (parts[1]?.[0] || "")).toUpperCase()}
     </div>
   );
@@ -60,13 +85,19 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 export function Badge({ status }: { status: string }) {
   const s = STATUS[status] || { label: status, cls: "bg-slate-100 text-slate-600" };
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.cls}`}>{s.label}</span>;
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.cls}`}>
+      {s.label}
+    </span>
+  );
 }
 
 export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-      <div className="mb-1 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">{icon}</div>
+      <div className="mb-1 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+        {icon}
+      </div>
       <p className="font-semibold">{title}</p>
       {children ? <div className="text-sm text-slate-500">{children}</div> : null}
     </div>
@@ -74,7 +105,9 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
 }
 
 export function Spinner() {
-  return <div className="mx-auto my-16 h-8 w-8 animate-spin rounded-full border-4 border-brand-100 border-t-brand-600" />;
+  return (
+    <div className="mx-auto my-16 h-8 w-8 animate-spin rounded-full border-4 border-brand-100 border-t-brand-600" />
+  );
 }
 
 export function ErrorBox({ message }: { message: string }) {

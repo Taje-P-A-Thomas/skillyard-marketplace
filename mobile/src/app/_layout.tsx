@@ -11,11 +11,24 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Gate() {
   const { ready, toast } = useSession();
-  useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
-  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator accessibilityLabel="Loading" color={colors.accent} /></View>;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready)
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator accessibilityLabel="Loading" color={colors.accent} />
+      </View>
+    );
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+          animation: 'slide_from_right',
+        }}
+      >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="search" />
         <Stack.Screen name="gig/[id]" />
@@ -25,7 +38,11 @@ function Gate() {
       </Stack>
       {toast ? (
         <View pointerEvents="none" style={styles.toastWrap}>
-          <View style={styles.toast}><Text style={styles.toastText} numberOfLines={2}>{toast}</Text></View>
+          <View style={styles.toast}>
+            <Text style={styles.toastText} numberOfLines={2}>
+              {toast}
+            </Text>
+          </View>
         </View>
       ) : null}
     </View>

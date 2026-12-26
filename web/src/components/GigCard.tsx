@@ -5,8 +5,16 @@ import { money } from "@/lib/client";
 import { Avatar, GigArt, Stars } from "./ui";
 
 export type ListingLite = {
-  id: number; title: string; category: string; status: string; packages: { basic: { price: number; days: number } };
-  seller_name: string; seller_color: string; seller_location: string; rating: number; review_count: number;
+  id: number;
+  title: string;
+  category: string;
+  status: string;
+  packages: { basic: { price: number; days: number } };
+  seller_name: string;
+  seller_color: string;
+  seller_location: string;
+  rating: number;
+  review_count: number;
 };
 
 export function GigCard({ l }: { l: ListingLite }) {
@@ -22,7 +30,9 @@ export function GigCard({ l }: { l: ListingLite }) {
         <p className="line-clamp-2 min-h-[2.75rem] font-semibold leading-snug group-hover:text-brand-700">{l.title}</p>
         <div className="flex items-center justify-between pt-1">
           <Stars value={l.rating} count={l.review_count} />
-          <span className="text-sm text-slate-500">From <b className="text-slate-900">{money(l.packages.basic.price)}</b></span>
+          <span className="text-sm text-slate-500">
+            From <b className="text-slate-900">{money(l.packages.basic.price)}</b>
+          </span>
         </div>
       </div>
     </Link>

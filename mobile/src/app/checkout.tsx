@@ -32,10 +32,15 @@ export default function Checkout() {
   const fee = Math.round(p.price * BUYER_FEE);
 
   const pay = async () => {
-    if (brief.trim().length < 10) { say('Tell the seller a little about what you need'); return; }
+    if (brief.trim().length < 10) {
+      say('Tell the seller a little about what you need');
+      return;
+    }
     setBusy(true);
     try {
-      const { id: orderId } = await api<{ id: number }>('/api/orders', { body: { listingId: l.id, package: pkg, requirements: brief } });
+      const { id: orderId } = await api<{ id: number }>('/api/orders', {
+        body: { listingId: l.id, package: pkg, requirements: brief },
+      });
       await api(`/api/orders/${orderId}`, { body: { action: 'pay' } });
       say(`${money(p.price + fee)} is held safely in escrow`);
       router.replace(`/order/${orderId}`);
@@ -47,13 +52,21 @@ export default function Checkout() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <Header back title="Checkout" subtitle="Your money is held until you approve" />
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 130 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 130 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <GigArt category={l.category} height={64} radius={14} size={26} style={{ width: 64 }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }} numberOfLines={2}>{l.title}</Text>
+            <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }} numberOfLines={2}>
+              {l.title}
+            </Text>
             <Text style={{ color: colors.textDim, fontSize: 13, marginTop: 2 }}>{l.seller_name}</Text>
           </View>
         </Card>
@@ -62,7 +75,19 @@ export default function Checkout() {
           <Text style={ui.h2}>Package</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {(['basic', 'standard', 'premium'] as PackageName[]).map((k) => (
-              <Pressable key={k} onPress={() => setPkg(k)} style={{ flex: 1, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: pkg === k ? colors.accent : colors.border, backgroundColor: pkg === k ? colors.accentSoft : colors.surface, gap: 2 }}>
+              <Pressable
+                key={k}
+                onPress={() => setPkg(k)}
+                style={{
+                  flex: 1,
+                  padding: 12,
+                  borderRadius: 16,
+                  borderWidth: 2,
+                  borderColor: pkg === k ? colors.accent : colors.border,
+                  backgroundColor: pkg === k ? colors.accentSoft : colors.surface,
+                  gap: 2,
+                }}
+              >
                 <Text style={{ fontWeight: '800', color: colors.text }}>{pkgLabel(k)}</Text>
                 <Text style={{ color: colors.textDim, fontSize: 13 }}>{money(l.packages[k].price)}</Text>
                 <Text style={{ color: colors.textMuted, fontSize: 12 }}>{l.packages[k].days} days</Text>
@@ -71,15 +96,33 @@ export default function Checkout() {
           </View>
         </View>
 
-        <Field label="What do you need?" value={brief} onChangeText={setBrief} multiline placeholder="Describe the job: your business name, dates, address area, style you like..." />
+        <Field
+          label="What do you need?"
+          value={brief}
+          onChangeText={setBrief}
+          multiline
+          placeholder="Describe the job: your business name, dates, address area, style you like..."
+        />
 
         <View style={{ gap: 8 }}>
           <Text style={ui.h2}>Pay with</Text>
           <Text style={{ color: colors.textDim, fontSize: 13 }}>Demo cards only. Nothing is charged.</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {CARDS.map((c) => (
-              <Pressable key={c.id} onPress={() => setCard(c.id)} style={{ flex: 1, borderRadius: 18, borderWidth: 2, borderColor: card === c.id ? colors.accent : 'transparent' }}>
-                <LinearGradient colors={[c.from, c.to]} style={{ borderRadius: 16, padding: 14, height: 92, justifyContent: 'space-between' }}>
+              <Pressable
+                key={c.id}
+                onPress={() => setCard(c.id)}
+                style={{
+                  flex: 1,
+                  borderRadius: 18,
+                  borderWidth: 2,
+                  borderColor: card === c.id ? colors.accent : 'transparent',
+                }}
+              >
+                <LinearGradient
+                  colors={[c.from, c.to]}
+                  style={{ borderRadius: 16, padding: 14, height: 92, justifyContent: 'space-between' }}
+                >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ color: '#fff', fontWeight: '800' }}>{c.brand}</Text>
                     {card === c.id ? <Ionicons name="checkmark-circle" size={18} color="#fff" /> : null}
@@ -98,11 +141,25 @@ export default function Checkout() {
           <Row label="Total held in escrow" value={money(p.price + fee)} strong />
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, alignItems: 'flex-start' }}>
             <Ionicons name="shield-checkmark" size={18} color={colors.accent} />
-            <Text style={{ color: colors.textDim, fontSize: 13, flex: 1, lineHeight: 18 }}>The seller is paid only after you approve the work. Cancel before delivery for a full refund.</Text>
+            <Text style={{ color: colors.textDim, fontSize: 13, flex: 1, lineHeight: 18 }}>
+              The seller is paid only after you approve the work. Cancel before delivery for a full refund.
+            </Text>
           </View>
         </Card>
       </ScrollView>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 18, paddingBottom: insets.bottom + 14, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: 18,
+          paddingBottom: insets.bottom + 14,
+          backgroundColor: colors.surface,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+        }}
+      >
         <Button title={`Pay ${money(p.price + fee)} into escrow`} icon="lock-closed" onPress={pay} busy={busy} />
       </View>
     </KeyboardAvoidingView>

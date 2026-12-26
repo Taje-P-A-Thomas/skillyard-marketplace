@@ -25,10 +25,18 @@ export default function NewListing() {
     setBusy(true);
     setErr("");
     try {
-      const packages = Object.fromEntries(Object.entries(tiers).map(([k, t]) => [k, { price: Number(t.price), days: Number(t.days), features: t.features.split("\n") }]));
+      const packages = Object.fromEntries(
+        Object.entries(tiers).map(([k, t]) => [
+          k,
+          { price: Number(t.price), days: Number(t.days), features: t.features.split("\n") },
+        ]),
+      );
       const { id } = await api<{ id: number }>("/api/listings", { body: { title, category, description, packages } });
       router.push(`/gig/${id}`);
-    } catch (e) { setErr((e as Error).message); setBusy(false); }
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
   };
 
   return (
@@ -36,11 +44,30 @@ export default function NewListing() {
       <h1 className="text-3xl font-black">New service</h1>
       <div className="mt-6 grid gap-6 md:grid-cols-[1fr_260px]">
         <div className="card space-y-4 p-5">
-          <div><label className="label">Title</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} /></div>
-          <div><label className="label">Category</label>
-            <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>{CATS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <div>
+            <label className="label">Title</label>
+            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} />
           </div>
-          <div><label className="label">Description</label><textarea className="input" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What do buyers get, and what makes you good at it?" /></div>
+          <div>
+            <label className="label">Category</label>
+            <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
+              {CATS.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label">Description</label>
+            <textarea
+              className="input"
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="What do buyers get, and what makes you good at it?"
+            />
+          </div>
         </div>
         <div className="card overflow-hidden self-start">
           <GigArt category={category} className="h-32" />
@@ -52,16 +79,46 @@ export default function NewListing() {
           <div key={k} className="card space-y-3 p-4">
             <p className="font-bold capitalize">{k}</p>
             <div className="grid grid-cols-2 gap-2">
-              <div><label className="label">Price (J$)</label><input className="input" inputMode="numeric" value={tiers[k].price} onChange={(e) => setTiers({ ...tiers, [k]: { ...tiers[k], price: e.target.value.replace(/\D/g, "") } })} /></div>
-              <div><label className="label">Days</label><input className="input" inputMode="numeric" value={tiers[k].days} onChange={(e) => setTiers({ ...tiers, [k]: { ...tiers[k], days: e.target.value.replace(/\D/g, "") } })} /></div>
+              <div>
+                <label className="label">Price (J$)</label>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  value={tiers[k].price}
+                  onChange={(e) =>
+                    setTiers({ ...tiers, [k]: { ...tiers[k], price: e.target.value.replace(/\D/g, "") } })
+                  }
+                />
+              </div>
+              <div>
+                <label className="label">Days</label>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  value={tiers[k].days}
+                  onChange={(e) =>
+                    setTiers({ ...tiers, [k]: { ...tiers[k], days: e.target.value.replace(/\D/g, "") } })
+                  }
+                />
+              </div>
             </div>
-            <div><label className="label">What's included (one per line)</label><textarea className="input" rows={3} value={tiers[k].features} onChange={(e) => setTiers({ ...tiers, [k]: { ...tiers[k], features: e.target.value } })} /></div>
+            <div>
+              <label className="label">What's included (one per line)</label>
+              <textarea
+                className="input"
+                rows={3}
+                value={tiers[k].features}
+                onChange={(e) => setTiers({ ...tiers, [k]: { ...tiers[k], features: e.target.value } })}
+              />
+            </div>
           </div>
         ))}
       </div>
       <div className="mt-6 space-y-3">
         <ErrorBox message={err} />
-        <button onClick={save} disabled={busy} className="btn-primary px-6 py-3">{busy ? "Publishing…" : "Publish service"}</button>
+        <button onClick={save} disabled={busy} className="btn-primary px-6 py-3">
+          {busy ? "Publishing…" : "Publish service"}
+        </button>
       </div>
     </div>
   );

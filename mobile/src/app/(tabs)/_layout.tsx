@@ -9,7 +9,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         headerShown: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
@@ -17,10 +17,40 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Explore', tabBarIcon: ({ color, size }) => <Ionicons name="compass" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="orders" options={{ title: ordersTitle, tabBarIcon: ({ color, size }) => <Ionicons name={user?.role === 'admin' ? 'shield-checkmark' : user?.role === 'seller' ? 'storefront' : 'cube'} color={color as string} size={size} /> }} />
-      <Tabs.Screen name="inbox" options={{ title: 'Inbox', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color as string} size={size} /> }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Explore',
+          tabBarIcon: ({ color, size }) => <Ionicons name="compass" color={color as string} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="orders"
+        options={{
+          title: ordersTitle,
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name={user?.role === 'admin' ? 'shield-checkmark' : user?.role === 'seller' ? 'storefront' : 'cube'}
+              color={color as string}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="inbox"
+        options={{
+          title: 'Inbox',
+          tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={color as string} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color as string} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

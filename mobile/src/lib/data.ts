@@ -18,17 +18,49 @@ export const cat = (id: string) => CATEGORIES.find((c) => c.id === id) ?? CATEGO
 export type Pkg = { price: number; days: number; features: string[] };
 export type PackageName = 'basic' | 'standard' | 'premium';
 export type Listing = {
-  id: number; title: string; category: string; description: string; status: string;
+  id: number;
+  title: string;
+  category: string;
+  description: string;
+  status: string;
   packages: Record<PackageName, Pkg>;
-  seller_id: number; seller_name: string; seller_headline: string; seller_location: string; seller_color: string;
-  rating: number; review_count: number; orders_count: number;
+  seller_id: number;
+  seller_name: string;
+  seller_headline: string;
+  seller_location: string;
+  seller_color: string;
+  rating: number;
+  review_count: number;
+  orders_count: number;
 };
-export type User = { id: number; name: string; email: string; role: 'buyer' | 'seller' | 'admin'; headline: string; location: string; color: string; wallet: number };
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+  role: 'buyer' | 'seller' | 'admin';
+  headline: string;
+  location: string;
+  color: string;
+  wallet: number;
+};
 
-export type OrderStatus = 'awaiting_payment' | 'in_progress' | 'delivered' | 'completed' | 'cancelled' | 'disputed' | 'refunded';
+export type OrderStatus =
+  'awaiting_payment' | 'in_progress' | 'delivered' | 'completed' | 'cancelled' | 'disputed' | 'refunded';
 export type OrderRow = {
-  id: number; status: OrderStatus; package: PackageName; price: number; buyer_fee: number; days: number; created_at: string;
-  listing_id: number; listing_title: string; category: string; buyer_name: string; buyer_color: string; seller_name: string; seller_color: string;
+  id: number;
+  status: OrderStatus;
+  package: PackageName;
+  price: number;
+  buyer_fee: number;
+  days: number;
+  created_at: string;
+  listing_id: number;
+  listing_title: string;
+  category: string;
+  buyer_name: string;
+  buyer_color: string;
+  seller_name: string;
+  seller_color: string;
 };
 
 export const BUYER_FEE = 0.05;
@@ -45,8 +77,15 @@ export const STATUS: Record<string, { label: string; tone: 'green' | 'amber' | '
 };
 
 export const money = (n: number) => 'J$' + Math.round(Number(n) || 0).toLocaleString('en-US');
-export const compact = (n: number) => (n >= 1000 ? 'J$' + (Math.round(n / 100) / 10).toLocaleString('en-US') + 'k' : money(n));
-export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
+export const compact = (n: number) =>
+  n >= 1000 ? 'J$' + (Math.round(n / 100) / 10).toLocaleString('en-US') + 'k' : money(n);
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
 export const pkgLabel = (p: string) => p.charAt(0).toUpperCase() + p.slice(1);
 
 export function ago(iso: string) {

@@ -24,7 +24,10 @@ export function useApi<T>(path: string | null, opts: { poll?: number } = {}) {
     if (!path) return;
     try {
       const d = await api<T>(path);
-      if (alive.current) { setData(d); setError(""); }
+      if (alive.current) {
+        setData(d);
+        setError("");
+      }
     } catch (e) {
       if (alive.current) setError(e instanceof Error ? e.message : "Couldn't load this.");
     } finally {
@@ -35,9 +38,15 @@ export function useApi<T>(path: string | null, opts: { poll?: number } = {}) {
     alive.current = true;
     setLoading(!!path);
     load();
-    if (!opts.poll) return () => { alive.current = false; };
+    if (!opts.poll)
+      return () => {
+        alive.current = false;
+      };
     const t = setInterval(load, opts.poll);
-    return () => { alive.current = false; clearInterval(t); };
+    return () => {
+      alive.current = false;
+      clearInterval(t);
+    };
   }, [load, opts.poll, path]);
   return { data, error, loading, reload: load, setData };
 }

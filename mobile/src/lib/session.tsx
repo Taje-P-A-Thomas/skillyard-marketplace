@@ -44,22 +44,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, [refresh]);
 
-  const finish = useCallback(async (token: string) => {
-    await saveToken(token);
-    const { user } = await api<{ user: User | null }>('/api/me');
-    setUser(user);
-    if (user) say(`Signed in as ${user.name.split(' ')[0]}`);
-  }, [say]);
+  const finish = useCallback(
+    async (token: string) => {
+      await saveToken(token);
+      const { user } = await api<{ user: User | null }>('/api/me');
+      setUser(user);
+      if (user) say(`Signed in as ${user.name.split(' ')[0]}`);
+    },
+    [say],
+  );
 
-  const demo = useCallback(async (role: 'buyer' | 'seller' | 'admin') => {
-    const { token } = await api<{ token: string }>('/api/auth/demo', { body: { role } });
-    await finish(token);
-  }, [finish]);
+  const demo = useCallback(
+    async (role: 'buyer' | 'seller' | 'admin') => {
+      const { token } = await api<{ token: string }>('/api/auth/demo', { body: { role } });
+      await finish(token);
+    },
+    [finish],
+  );
 
-  const login = useCallback(async (email: string, password: string) => {
-    const { token } = await api<{ token: string }>('/api/auth/login', { body: { email, password } });
-    await finish(token);
-  }, [finish]);
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const { token } = await api<{ token: string }>('/api/auth/login', { body: { email, password } });
+      await finish(token);
+    },
+    [finish],
+  );
 
   const logout = useCallback(async () => {
     await saveToken(null);
@@ -67,7 +76,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     say('Signed out');
   }, [say]);
 
-  return <SessionCtx.Provider value={{ ready, user, demo, login, logout, refresh, toast, say }}>{children}</SessionCtx.Provider>;
+  return (
+    <SessionCtx.Provider value={{ ready, user, demo, login, logout, refresh, toast, say }}>
+      {children}
+    </SessionCtx.Provider>
+  );
 }
 
 export function useSession() {

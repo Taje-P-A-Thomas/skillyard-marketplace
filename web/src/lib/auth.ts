@@ -2,7 +2,17 @@ import { cookies } from "next/headers";
 import { one } from "./db";
 import { readToken, signToken } from "./password";
 
-export type User = { id: number; name: string; email: string; role: "buyer" | "seller" | "admin"; headline: string; location: string; color: string; wallet: number; suspended: boolean };
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+  role: "buyer" | "seller" | "admin";
+  headline: string;
+  location: string;
+  color: string;
+  wallet: number;
+  suspended: boolean;
+};
 
 export const COOKIE = "sy_session";
 const WEEK = 7 * 24 * 3600 * 1000;
@@ -19,12 +29,20 @@ export async function currentUser(req?: Request): Promise<User | null> {
   if (!token) token = (await cookies()).get(COOKIE)?.value;
   const p = readToken(token);
   if (!p) return null;
-  const u = await one<User>("SELECT id, name, email, role, headline, location, color, wallet, suspended FROM users WHERE id = $1", [p.uid]);
+  const u = await one<User>(
+    "SELECT id, name, email, role, headline, location, color, wallet, suspended FROM users WHERE id = $1",
+    [p.uid],
+  );
   return u && !u.suspended ? u : null;
 }
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 export async function requireUser(req: Request, role?: User["role"]) {

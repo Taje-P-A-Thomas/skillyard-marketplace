@@ -3,7 +3,13 @@ import { createListing, searchListings } from "@/lib/market";
 
 export const GET = handle(async (req: Request) => {
   const u = new URL(req.url).searchParams;
-  return Response.json({ listings: await searchListings({ q: u.get("q") || undefined, category: u.get("category") || undefined, sort: u.get("sort") || undefined }) });
+  return Response.json({
+    listings: await searchListings({
+      q: u.get("q") || undefined,
+      category: u.get("category") || undefined,
+      sort: u.get("sort") || undefined,
+    }),
+  });
 });
 
 export const POST = handle(async (req: Request) => {

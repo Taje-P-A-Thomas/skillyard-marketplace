@@ -14,7 +14,11 @@ function SearchInner() {
   const category = sp.get("category") || "";
   const sort = sp.get("sort") || "popular";
   useEffect(() => setQ(sp.get("q") || ""), [sp]);
-  const params = new URLSearchParams({ ...(sp.get("q") ? { q: sp.get("q")! } : {}), ...(category ? { category } : {}), sort });
+  const params = new URLSearchParams({
+    ...(sp.get("q") ? { q: sp.get("q")! } : {}),
+    ...(category ? { category } : {}),
+    sort,
+  });
   const { data, loading } = useApi<{ listings: ListingLite[] }>(`/api/listings?${params}`);
   const go = (next: Record<string, string>) => {
     const p = new URLSearchParams(sp.toString());
@@ -24,14 +28,31 @@ function SearchInner() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <form onSubmit={(e) => { e.preventDefault(); go({ q }); }} className="flex gap-2">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          go({ q });
+        }}
+        className="flex gap-2"
+      >
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search services" className="input" />
         <button className="btn-primary">Search</button>
       </form>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button onClick={() => go({ category: "" })} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${!category ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200"}`}>All</button>
+        <button
+          onClick={() => go({ category: "" })}
+          className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${!category ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200"}`}
+        >
+          All
+        </button>
         {CATS.map((c) => (
-          <button key={c.id} onClick={() => go({ category: c.id === category ? "" : c.id })} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${category === c.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200"}`}>{c.name}</button>
+          <button
+            key={c.id}
+            onClick={() => go({ category: c.id === category ? "" : c.id })}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${category === c.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200"}`}
+          >
+            {c.name}
+          </button>
         ))}
       </div>
       <div className="mt-6 flex items-center justify-between">
@@ -43,15 +64,27 @@ function SearchInner() {
           <option value="new">Newest</option>
         </select>
       </div>
-      {loading ? <Spinner /> : data?.listings.length ? (
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{data.listings.map((l) => <GigCard key={l.id} l={l} />)}</div>
+      {loading ? (
+        <Spinner />
+      ) : data?.listings.length ? (
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {data.listings.map((l) => (
+            <GigCard key={l.id} l={l} />
+          ))}
+        </div>
       ) : (
-        <Empty icon={<SearchX />} title="No services match that yet">Try a broader word, or browse all categories.</Empty>
+        <Empty icon={<SearchX />} title="No services match that yet">
+          Try a broader word, or browse all categories.
+        </Empty>
       )}
     </div>
   );
 }
 
 export default function SearchPage() {
-  return <Suspense fallback={<Spinner />}><SearchInner /></Suspense>;
+  return (
+    <Suspense fallback={<Spinner />}>
+      <SearchInner />
+    </Suspense>
+  );
 }

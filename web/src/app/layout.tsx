@@ -6,7 +6,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Skillyard", statusBarStyle: "default" },
   title: "Skillyard · hire local talent in Jamaica",
-  description: "A concept services marketplace: find designers, photographers, tutors, tradespeople and more, with payments held safely until the work is approved.",
+  description:
+    "A concept services marketplace: find designers, photographers, tutors, tradespeople and more, with payments held safely until the work is approved.",
 };
 
 export const viewport: Viewport = { themeColor: "#059669" };
@@ -19,7 +20,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           <main className="flex-1">{children}</main>
           <footer className="border-t border-slate-200 bg-white py-8 text-center text-xs text-slate-500">
-            Skillyard is a portfolio concept by Taje Thomas. People, services and payments here are made up, and no real money moves.
+            Skillyard is a portfolio concept by Taje Thomas. People, services and payments here are made up, and no real
+            money moves.
           </footer>
         </SessionProvider>
       </body>

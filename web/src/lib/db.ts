@@ -29,7 +29,11 @@ async function makeRunner(): Promise<Runner> {
 }
 
 export async function q<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
-  if (!g.__syRunner) g.__syRunner = makeRunner().catch((e) => { g.__syRunner = undefined; throw e; });
+  if (!g.__syRunner)
+    g.__syRunner = makeRunner().catch((e) => {
+      g.__syRunner = undefined;
+      throw e;
+    });
   const run = await g.__syRunner;
   return (await run(text, params)) as T[];
 }

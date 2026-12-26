@@ -33,33 +33,81 @@ const LISTING_SELECT = `
 
 type ListingRow = Record<string, unknown> & { packages: unknown };
 export type Listing = {
-  id: number; title: string; category: string; description: string; packages: Packages; status: string; created_at: string;
-  seller_id: number; seller_name: string; seller_headline: string; seller_location: string; seller_color: string;
-  rating: number; review_count: number; orders_count: number;
+  id: number;
+  title: string;
+  category: string;
+  description: string;
+  packages: Packages;
+  status: string;
+  created_at: string;
+  seller_id: number;
+  seller_name: string;
+  seller_headline: string;
+  seller_location: string;
+  seller_color: string;
+  rating: number;
+  review_count: number;
+  orders_count: number;
 };
 const shapeListing = (r: ListingRow): Listing => ({ ...(r as unknown as Listing), packages: parsePk(r.packages) });
 
-export async function searchListings(opts: { q?: string; category?: string; sort?: string; sellerId?: number; includeHidden?: boolean }) {
+export async function searchListings(opts: {
+  q?: string;
+  category?: string;
+  sort?: string;
+  sellerId?: number;
+  includeHidden?: boolean;
+}) {
   const where: string[] = [];
   const params: unknown[] = [];
   if (!opts.includeHidden) where.push("l.status = 'active' AND u.suspended = FALSE");
-  if (opts.category) { params.push(opts.category); where.push(`l.category = $${params.length}`); }
-  if (opts.sellerId) { params.push(opts.sellerId); where.push(`l.seller_id = $${params.length}`); }
-  if (opts.q) { params.push(`%${opts.q}%`); where.push(`(l.title ILIKE $${params.length} OR l.description ILIKE $${params.length} OR u.name ILIKE $${params.length})`); }
-  const order = opts.sort === "price" ? "(l.packages->'basic'->>'price')::int ASC" : opts.sort === "rating" ? "rating DESC, review_count DESC" : opts.sort === "new" ? "l.created_at DESC" : "orders_count DESC, rating DESC";
-  const rows = await q<ListingRow>(`${LISTING_SELECT} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY ${order} LIMIT 60`, params);
+  if (opts.category) {
+    params.push(opts.category);
+    where.push(`l.category = $${params.length}`);
+  }
+  if (opts.sellerId) {
+    params.push(opts.sellerId);
+    where.push(`l.seller_id = $${params.length}`);
+  }
+  if (opts.q) {
+    params.push(`%${opts.q}%`);
+    where.push(
+      `(l.title ILIKE $${params.length} OR l.description ILIKE $${params.length} OR u.name ILIKE $${params.length})`,
+    );
+  }
+  const order =
+    opts.sort === "price"
+      ? "(l.packages->'basic'->>'price')::int ASC"
+      : opts.sort === "rating"
+        ? "rating DESC, review_count DESC"
+        : opts.sort === "new"
+          ? "l.created_at DESC"
+          : "orders_count DESC, rating DESC";
+  const rows = await q<ListingRow>(
+    `${LISTING_SELECT} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY ${order} LIMIT 60`,
+    params,
+  );
   return rows.map(shapeListing);
 }
 
 export async function getListing(id: number) {
   const row = await one<ListingRow>(`${LISTING_SELECT} WHERE l.id = $1`, [id]);
   if (!row) return null;
-  const reviews = await q(`SELECT r.rating, r.body, r.created_at, u.name, u.color FROM reviews r JOIN users u ON u.id = r.buyer_id WHERE r.listing_id = $1 ORDER BY r.created_at DESC LIMIT 20`, [id]);
-  const more = await q<ListingRow>(`${LISTING_SELECT} WHERE l.seller_id = $1 AND l.id <> $2 AND l.status = 'active'`, [row.seller_id, id]);
+  const reviews = await q(
+    `SELECT r.rating, r.body, r.created_at, u.name, u.color FROM reviews r JOIN users u ON u.id = r.buyer_id WHERE r.listing_id = $1 ORDER BY r.created_at DESC LIMIT 20`,
+    [id],
+  );
+  const more = await q<ListingRow>(`${LISTING_SELECT} WHERE l.seller_id = $1 AND l.id <> $2 AND l.status = 'active'`, [
+    row.seller_id,
+    id,
+  ]);
   return { ...shapeListing(row), reviews, more: more.map(shapeListing) };
 }
 
-export async function createListing(u: User, body: { title?: string; category?: string; description?: string; packages?: Packages }) {
+export async function createListing(
+  u: User,
+  body: { title?: string; category?: string; description?: string; packages?: Packages },
+) {
   if (u.role !== "seller" && u.role !== "admin") throw new HttpError(403, "Only sellers can create listings.");
   const title = (body.title || "").trim();
   const description = (body.description || "").trim();
@@ -69,10 +117,17 @@ export async function createListing(u: User, body: { title?: string; category?: 
   const p = body.packages;
   for (const k of ["basic", "standard", "premium"] as const) {
     const x = p?.[k];
-    if (!x || !(x.price >= 500) || !(x.days >= 1)) throw new HttpError(400, `Set a price of at least J$500 and a delivery time for ${k}.`);
-    x.features = (x.features || []).map((f) => String(f).trim()).filter(Boolean).slice(0, 6);
+    if (!x || !(x.price >= 500) || !(x.days >= 1))
+      throw new HttpError(400, `Set a price of at least J$500 and a delivery time for ${k}.`);
+    x.features = (x.features || [])
+      .map((f) => String(f).trim())
+      .filter(Boolean)
+      .slice(0, 6);
   }
-  const [r] = await q<{ id: number }>("INSERT INTO listings (seller_id, title, category, description, packages) VALUES ($1,$2,$3,$4,$5) RETURNING id", [u.id, title, body.category, description, JSON.stringify(p)]);
+  const [r] = await q<{ id: number }>(
+    "INSERT INTO listings (seller_id, title, category, description, packages) VALUES ($1,$2,$3,$4,$5) RETURNING id",
+    [u.id, title, body.category, description, JSON.stringify(p)],
+  );
   return r.id;
 }
 
@@ -93,19 +148,25 @@ export async function openConversation(u: User, listingId: number) {
   if (l.seller_id === u.id) throw new HttpError(400, "You can't message yourself.");
   const [c] = await q<{ id: number }>(
     "INSERT INTO conversations (listing_id, buyer_id, seller_id) VALUES ($1,$2,$3) ON CONFLICT (listing_id, buyer_id) DO UPDATE SET listing_id = EXCLUDED.listing_id RETURNING id",
-    [listingId, u.id, l.seller_id]);
+    [listingId, u.id, l.seller_id],
+  );
   return c.id;
 }
 
 async function convFor(u: User, id: number) {
-  const c = await one<{ id: number; buyer_id: number; seller_id: number; listing_id: number }>("SELECT * FROM conversations WHERE id = $1", [id]);
+  const c = await one<{ id: number; buyer_id: number; seller_id: number; listing_id: number }>(
+    "SELECT * FROM conversations WHERE id = $1",
+    [id],
+  );
   if (!c) throw new HttpError(404, "Conversation not found.");
-  if (u.role !== "admin" && c.buyer_id !== u.id && c.seller_id !== u.id) throw new HttpError(403, "That conversation isn't yours.");
+  if (u.role !== "admin" && c.buyer_id !== u.id && c.seller_id !== u.id)
+    throw new HttpError(403, "That conversation isn't yours.");
   return c;
 }
 
 export async function listConversations(u: User) {
-  return q(`
+  return q(
+    `
     SELECT c.id, c.updated_at, l.id AS listing_id, l.title AS listing_title, l.category,
            other.id AS other_id, other.name AS other_name, other.color AS other_color,
            m.body AS last_body, m.sender_id AS last_sender, m.created_at AS last_at
@@ -114,15 +175,25 @@ export async function listConversations(u: User) {
     JOIN users other ON other.id = CASE WHEN c.buyer_id = $1 THEN c.seller_id ELSE c.buyer_id END
     LEFT JOIN LATERAL (SELECT body, sender_id, created_at FROM messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) m ON TRUE
     WHERE c.buyer_id = $1 OR c.seller_id = $1
-    ORDER BY COALESCE(m.created_at, c.updated_at) DESC`, [u.id]);
+    ORDER BY COALESCE(m.created_at, c.updated_at) DESC`,
+    [u.id],
+  );
 }
 
 export async function getMessages(u: User, convId: number, after = 0) {
   const c = await convFor(u, convId);
-  const msgs = await q("SELECT m.id, m.sender_id, m.body, m.kind, m.created_at, s.name AS sender_name, s.color AS sender_color FROM messages m JOIN users s ON s.id = m.sender_id WHERE m.conversation_id = $1 AND m.id > $2 ORDER BY m.id ASC", [convId, after]);
-  const info = await one(`SELECT l.id AS listing_id, l.title AS listing_title, l.category, b.id AS buyer_id, b.name AS buyer_name, b.color AS buyer_color, s.id AS seller_id, s.name AS seller_name, s.color AS seller_color
-    FROM conversations c JOIN listings l ON l.id = c.listing_id JOIN users b ON b.id = c.buyer_id JOIN users s ON s.id = c.seller_id WHERE c.id = $1`, [c.id]);
-  const orders = await q("SELECT id, status, package, price FROM orders WHERE conversation_id = $1 ORDER BY id DESC", [c.id]);
+  const msgs = await q(
+    "SELECT m.id, m.sender_id, m.body, m.kind, m.created_at, s.name AS sender_name, s.color AS sender_color FROM messages m JOIN users s ON s.id = m.sender_id WHERE m.conversation_id = $1 AND m.id > $2 ORDER BY m.id ASC",
+    [convId, after],
+  );
+  const info = await one(
+    `SELECT l.id AS listing_id, l.title AS listing_title, l.category, b.id AS buyer_id, b.name AS buyer_name, b.color AS buyer_color, s.id AS seller_id, s.name AS seller_name, s.color AS seller_color
+    FROM conversations c JOIN listings l ON l.id = c.listing_id JOIN users b ON b.id = c.buyer_id JOIN users s ON s.id = c.seller_id WHERE c.id = $1`,
+    [c.id],
+  );
+  const orders = await q("SELECT id, status, package, price FROM orders WHERE conversation_id = $1 ORDER BY id DESC", [
+    c.id,
+  ]);
   return { info, messages: msgs, orders };
 }
 
@@ -130,7 +201,10 @@ export async function sendMessage(u: User, convId: number, body: string, kind = 
   await convFor(u, convId);
   const text = body.trim().slice(0, 2000);
   if (!text) throw new HttpError(400, "Write a message first.");
-  const [m] = await q<{ id: number }>("INSERT INTO messages (conversation_id, sender_id, body, kind) VALUES ($1,$2,$3,$4) RETURNING id", [convId, u.id, text, kind]);
+  const [m] = await q<{ id: number }>(
+    "INSERT INTO messages (conversation_id, sender_id, body, kind) VALUES ($1,$2,$3,$4) RETURNING id",
+    [convId, u.id, text, kind],
+  );
   await q("UPDATE conversations SET updated_at = now() WHERE id = $1", [convId]);
   return m.id;
 }
@@ -148,49 +222,96 @@ export async function createOrder(u: User, listingId: number, pkgName: PackageNa
   const [o] = await q<{ id: number }>(
     `INSERT INTO orders (listing_id, buyer_id, seller_id, conversation_id, package, price, buyer_fee, commission, days, requirements)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-    [listingId, u.id, l.seller_id, convId, pkgName, pkg.price, Math.round(pkg.price * BUYER_FEE), Math.round(pkg.price * COMMISSION), pkg.days, requirements.trim().slice(0, 2000)]);
+    [
+      listingId,
+      u.id,
+      l.seller_id,
+      convId,
+      pkgName,
+      pkg.price,
+      Math.round(pkg.price * BUYER_FEE),
+      Math.round(pkg.price * COMMISSION),
+      pkg.days,
+      requirements.trim().slice(0, 2000),
+    ],
+  );
   return o.id;
 }
 
-type OrderRow = { id: number; buyer_id: number; seller_id: number; status: string; price: number; buyer_fee: number; commission: number; conversation_id: number | null; listing_id: number };
+type OrderRow = {
+  id: number;
+  buyer_id: number;
+  seller_id: number;
+  status: string;
+  price: number;
+  buyer_fee: number;
+  commission: number;
+  conversation_id: number | null;
+  listing_id: number;
+};
 
 export async function getOrder(u: User, id: number) {
-  const o = await one<OrderRow & Record<string, unknown>>(`
+  const o = await one<OrderRow & Record<string, unknown>>(
+    `
     SELECT o.*, l.title AS listing_title, l.category, b.name AS buyer_name, b.color AS buyer_color, s.name AS seller_name, s.color AS seller_color,
            (SELECT row_to_json(r) FROM (SELECT rating, body FROM reviews WHERE order_id = o.id) r) AS review
-    FROM orders o JOIN listings l ON l.id = o.listing_id JOIN users b ON b.id = o.buyer_id JOIN users s ON s.id = o.seller_id WHERE o.id = $1`, [id]);
+    FROM orders o JOIN listings l ON l.id = o.listing_id JOIN users b ON b.id = o.buyer_id JOIN users s ON s.id = o.seller_id WHERE o.id = $1`,
+    [id],
+  );
   if (!o) throw new HttpError(404, "Order not found.");
-  if (u.role !== "admin" && o.buyer_id !== u.id && o.seller_id !== u.id) throw new HttpError(403, "That order isn't yours.");
+  if (u.role !== "admin" && o.buyer_id !== u.id && o.seller_id !== u.id)
+    throw new HttpError(403, "That order isn't yours.");
   const ledger = await q("SELECT kind, amount, note, created_at FROM ledger WHERE order_id = $1 ORDER BY id", [id]);
   return { ...o, review: typeof o.review === "string" ? JSON.parse(o.review as string) : o.review, ledger };
 }
 
 export async function listOrders(u: User, as: "buyer" | "seller" | "all") {
   const all = as === "all" && u.role === "admin";
-  const where = all ? "o.status <> 'awaiting_payment'" : as === "seller" ? "o.seller_id = $1 AND o.status <> 'awaiting_payment'" : "o.buyer_id = $1";
-  return q(`
+  const where = all
+    ? "o.status <> 'awaiting_payment'"
+    : as === "seller"
+      ? "o.seller_id = $1 AND o.status <> 'awaiting_payment'"
+      : "o.buyer_id = $1";
+  return q(
+    `
     SELECT o.id, o.status, o.package, o.price, o.buyer_fee, o.days, o.created_at, o.paid_at, o.delivered_at, l.id AS listing_id, l.title AS listing_title, l.category,
            b.name AS buyer_name, b.color AS buyer_color, s.name AS seller_name, s.color AS seller_color
     FROM orders o JOIN listings l ON l.id = o.listing_id JOIN users b ON b.id = o.buyer_id JOIN users s ON s.id = o.seller_id
     WHERE ${where}
-    ORDER BY o.created_at DESC LIMIT 100`, all ? [] : [u.id]);
+    ORDER BY o.created_at DESC LIMIT 100`,
+    all ? [] : [u.id],
+  );
 }
 
 async function note(o: OrderRow, sender: number, text: string) {
   if (o.conversation_id) {
-    await q("INSERT INTO messages (conversation_id, sender_id, body, kind) VALUES ($1,$2,$3,'event')", [o.conversation_id, sender, text]);
+    await q("INSERT INTO messages (conversation_id, sender_id, body, kind) VALUES ($1,$2,$3,'event')", [
+      o.conversation_id,
+      sender,
+      text,
+    ]);
     await q("UPDATE conversations SET updated_at = now() WHERE id = $1", [o.conversation_id]);
   }
 }
 
 /** Every change to an order goes through here, so the escrow rules live in one place. */
-export async function orderAction(u: User, id: number, action: string, payload: { note?: string; reason?: string; rating?: number; body?: string; resolution?: "refund" | "release" } = {}) {
-  const o = await one<OrderRow>("SELECT id, buyer_id, seller_id, status, price, buyer_fee, commission, conversation_id, listing_id FROM orders WHERE id = $1", [id]);
+export async function orderAction(
+  u: User,
+  id: number,
+  action: string,
+  payload: { note?: string; reason?: string; rating?: number; body?: string; resolution?: "refund" | "release" } = {},
+) {
+  const o = await one<OrderRow>(
+    "SELECT id, buyer_id, seller_id, status, price, buyer_fee, commission, conversation_id, listing_id FROM orders WHERE id = $1",
+    [id],
+  );
   if (!o) throw new HttpError(404, "Order not found.");
   const isBuyer = o.buyer_id === u.id;
   const isSeller = o.seller_id === u.id;
   const isAdmin = u.role === "admin";
-  const need = (ok: boolean, msg: string) => { if (!ok) throw new HttpError(409, msg); };
+  const need = (ok: boolean, msg: string) => {
+    if (!ok) throw new HttpError(409, msg);
+  };
   const held = o.price + o.buyer_fee;
   const net = o.price - o.commission;
 
@@ -199,8 +320,15 @@ export async function orderAction(u: User, id: number, action: string, payload: 
       need(isBuyer, "Only the buyer can pay.");
       need(o.status === "awaiting_payment", "This order is already paid.");
       await q("UPDATE orders SET status = 'in_progress', paid_at = now() WHERE id = $1", [id]);
-      await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'hold',$3,'Buyer paid into escrow (demo card)')", [id, u.id, held]);
-      await note(o, u.id, `Order #${id} placed. J$${held.toLocaleString("en-US")} is held safely until the work is approved.`);
+      await q(
+        "INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'hold',$3,'Buyer paid into escrow (demo card)')",
+        [id, u.id, held],
+      );
+      await note(
+        o,
+        u.id,
+        `Order #${id} placed. J$${held.toLocaleString("en-US")} is held safely until the work is approved.`,
+      );
       break;
     }
     case "deliver": {
@@ -208,7 +336,10 @@ export async function orderAction(u: User, id: number, action: string, payload: 
       need(o.status === "in_progress", "This order isn't in progress.");
       const text = (payload.note || "").trim();
       if (text.length < 5) throw new HttpError(400, "Add a short delivery note for the buyer.");
-      await q("UPDATE orders SET status = 'delivered', delivery_note = $2, delivered_at = now() WHERE id = $1", [id, text]);
+      await q("UPDATE orders SET status = 'delivered', delivery_note = $2, delivered_at = now() WHERE id = $1", [
+        id,
+        text,
+      ]);
       await note(o, u.id, `Delivered: ${text}`);
       break;
     }
@@ -230,10 +361,20 @@ export async function orderAction(u: User, id: number, action: string, payload: 
     }
     case "cancel": {
       need(isBuyer || isSeller || isAdmin, "That order isn't yours.");
-      need(o.status === "awaiting_payment" || o.status === "in_progress", "Delivered orders can't be cancelled. Open a dispute instead.");
-      if (o.status === "in_progress") await refund(o, held, isSeller ? "Seller cancelled" : "Buyer cancelled before delivery");
+      need(
+        o.status === "awaiting_payment" || o.status === "in_progress",
+        "Delivered orders can't be cancelled. Open a dispute instead.",
+      );
+      if (o.status === "in_progress")
+        await refund(o, held, isSeller ? "Seller cancelled" : "Buyer cancelled before delivery");
       else await q("UPDATE orders SET status = 'cancelled', closed_at = now() WHERE id = $1", [id]);
-      await note(o, u.id, o.status === "in_progress" ? `Order cancelled. J$${held.toLocaleString("en-US")} refunded to the buyer.` : "Order cancelled before payment.");
+      await note(
+        o,
+        u.id,
+        o.status === "in_progress"
+          ? `Order cancelled. J$${held.toLocaleString("en-US")} refunded to the buyer.`
+          : "Order cancelled before payment.",
+      );
       break;
     }
     case "dispute": {
@@ -248,12 +389,18 @@ export async function orderAction(u: User, id: number, action: string, payload: 
     case "resolve": {
       need(isAdmin, "Only Skillyard admins resolve disputes.");
       need(o.status === "disputed", "This order isn't in dispute.");
-      const text = (payload.note || "").trim() || (payload.resolution === "refund" ? "Refunded after review." : "Released after review.");
+      const text =
+        (payload.note || "").trim() ||
+        (payload.resolution === "refund" ? "Refunded after review." : "Released after review.");
       if (payload.resolution === "refund") await refund(o, held, `Dispute resolved: ${text}`);
       else if (payload.resolution === "release") await release(o, net, `Dispute resolved: ${text}`);
       else throw new HttpError(400, "Choose refund or release.");
       await q("UPDATE orders SET resolution = $2 WHERE id = $1", [id, `${payload.resolution}: ${text}`]);
-      await note(o, u.id, `Skillyard resolved the dispute: ${payload.resolution === "refund" ? "buyer refunded" : "payment released to the seller"}. ${text}`);
+      await note(
+        o,
+        u.id,
+        `Skillyard resolved the dispute: ${payload.resolution === "refund" ? "buyer refunded" : "payment released to the seller"}. ${text}`,
+      );
       break;
     }
     case "review": {
@@ -263,7 +410,10 @@ export async function orderAction(u: User, id: number, action: string, payload: 
       if (!(rating >= 1 && rating <= 5)) throw new HttpError(400, "Pick 1 to 5 stars.");
       const text = (payload.body || "").trim();
       if (text.length < 5) throw new HttpError(400, "Write a few words about it.");
-      await q("INSERT INTO reviews (order_id, listing_id, buyer_id, rating, body) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (order_id) DO UPDATE SET rating = EXCLUDED.rating, body = EXCLUDED.body", [id, o.listing_id, u.id, rating, text.slice(0, 1000)]);
+      await q(
+        "INSERT INTO reviews (order_id, listing_id, buyer_id, rating, body) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (order_id) DO UPDATE SET rating = EXCLUDED.rating, body = EXCLUDED.body",
+        [id, o.listing_id, u.id, rating, text.slice(0, 1000)],
+      );
       break;
     }
     default:
@@ -274,33 +424,58 @@ export async function orderAction(u: User, id: number, action: string, payload: 
 async function release(o: OrderRow, net: number, why: string) {
   await q("UPDATE orders SET status = 'completed', closed_at = now() WHERE id = $1", [o.id]);
   await q("UPDATE users SET wallet = wallet + $2 WHERE id = $1", [o.seller_id, net]);
-  await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'release',$3,$4)", [o.id, o.seller_id, net, why]);
-  await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,NULL,'fee',$2,'Platform fees')", [o.id, o.buyer_fee + o.commission]);
+  await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'release',$3,$4)", [
+    o.id,
+    o.seller_id,
+    net,
+    why,
+  ]);
+  await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,NULL,'fee',$2,'Platform fees')", [
+    o.id,
+    o.buyer_fee + o.commission,
+  ]);
 }
 
 async function refund(o: OrderRow, held: number, why: string) {
-  await q("UPDATE orders SET status = $2, closed_at = now() WHERE id = $1", [o.id, why.startsWith("Dispute") ? "refunded" : "cancelled"]);
-  await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'refund',$3,$4)", [o.id, o.buyer_id, held, why]);
+  await q("UPDATE orders SET status = $2, closed_at = now() WHERE id = $1", [
+    o.id,
+    why.startsWith("Dispute") ? "refunded" : "cancelled",
+  ]);
+  await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'refund',$3,$4)", [
+    o.id,
+    o.buyer_id,
+    held,
+    why,
+  ]);
 }
 
 // ---------- seller and admin ----------
 
 export async function sellerStats(u: User) {
-  const s = await one<Record<string, number>>(`
+  const s = await one<Record<string, number>>(
+    `
     SELECT
       COALESCE(SUM(CASE WHEN status = 'completed' THEN price - commission END), 0)::int AS earned,
       COALESCE(SUM(CASE WHEN status IN ('in_progress','delivered','disputed') THEN price - commission END), 0)::int AS pending,
       COUNT(*) FILTER (WHERE status IN ('in_progress','delivered'))::int AS active,
       COUNT(*) FILTER (WHERE status = 'completed')::int AS completed
-    FROM orders WHERE seller_id = $1`, [u.id]);
-  const rating = await one<{ avg: number; n: number }>("SELECT COALESCE(AVG(r.rating),0)::float AS avg, COUNT(*)::int AS n FROM reviews r JOIN listings l ON l.id = r.listing_id WHERE l.seller_id = $1", [u.id]);
+    FROM orders WHERE seller_id = $1`,
+    [u.id],
+  );
+  const rating = await one<{ avg: number; n: number }>(
+    "SELECT COALESCE(AVG(r.rating),0)::float AS avg, COUNT(*)::int AS n FROM reviews r JOIN listings l ON l.id = r.listing_id WHERE l.seller_id = $1",
+    [u.id],
+  );
   return { ...s, wallet: u.wallet, rating: rating?.avg || 0, reviews: rating?.n || 0 };
 }
 
 export async function withdraw(u: User) {
   if (u.wallet <= 0) throw new HttpError(400, "There's nothing to withdraw yet.");
   await q("UPDATE users SET wallet = 0 WHERE id = $1", [u.id]);
-  await q("INSERT INTO ledger (user_id, kind, amount, note) VALUES ($1,'payout',$2,'Withdrawn to bank (demo)')", [u.id, u.wallet]);
+  await q("INSERT INTO ledger (user_id, kind, amount, note) VALUES ($1,'payout',$2,'Withdrawn to bank (demo)')", [
+    u.id,
+    u.wallet,
+  ]);
   return u.wallet;
 }
 
@@ -319,8 +494,12 @@ export async function adminOverview() {
     SELECT to_char(date_trunc('month', created_at), 'Mon') AS month, date_trunc('month', created_at) AS m, SUM(price + buyer_fee)::int AS gmv, COUNT(*)::int AS n
     FROM orders WHERE status NOT IN ('awaiting_payment','cancelled') AND created_at > now() - interval '6 months'
     GROUP BY 1, 2 ORDER BY 2`);
-  const byCategory = await q(`SELECT l.category, COUNT(*)::int AS n, SUM(o.price)::int AS gmv FROM orders o JOIN listings l ON l.id = o.listing_id WHERE o.status NOT IN ('awaiting_payment','cancelled') GROUP BY 1 ORDER BY 3 DESC`);
-  const disputes = await q(`SELECT o.id, o.dispute_reason, o.price, o.buyer_fee, o.created_at, l.title AS listing_title, b.name AS buyer_name, s.name AS seller_name FROM orders o JOIN listings l ON l.id = o.listing_id JOIN users b ON b.id = o.buyer_id JOIN users s ON s.id = o.seller_id WHERE o.status = 'disputed' ORDER BY o.created_at`);
+  const byCategory = await q(
+    `SELECT l.category, COUNT(*)::int AS n, SUM(o.price)::int AS gmv FROM orders o JOIN listings l ON l.id = o.listing_id WHERE o.status NOT IN ('awaiting_payment','cancelled') GROUP BY 1 ORDER BY 3 DESC`,
+  );
+  const disputes = await q(
+    `SELECT o.id, o.dispute_reason, o.price, o.buyer_fee, o.created_at, l.title AS listing_title, b.name AS buyer_name, s.name AS seller_name FROM orders o JOIN listings l ON l.id = o.listing_id JOIN users b ON b.id = o.buyer_id JOIN users s ON s.id = o.seller_id WHERE o.status = 'disputed' ORDER BY o.created_at`,
+  );
   return { totals, byMonth, byCategory, disputes };
 }
 
@@ -337,5 +516,7 @@ export async function setSuspended(admin: User, id: number, suspended: boolean) 
 }
 
 export async function adminLedger() {
-  return q(`SELECT g.id, g.order_id, g.kind, g.amount, g.note, g.created_at, u.name AS user_name FROM ledger g LEFT JOIN users u ON u.id = g.user_id ORDER BY g.created_at DESC LIMIT 80`);
+  return q(
+    `SELECT g.id, g.order_id, g.kind, g.amount, g.note, g.created_at, u.name AS user_name FROM ledger g LEFT JOIN users u ON u.id = g.user_id ORDER BY g.created_at DESC LIMIT 80`,
+  );
 }
