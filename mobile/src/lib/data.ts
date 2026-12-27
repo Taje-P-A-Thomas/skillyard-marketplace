@@ -76,9 +76,8 @@ export const STATUS: Record<string, { label: string; tone: 'green' | 'amber' | '
   refunded: { label: 'Refunded', tone: 'gray' },
 };
 
-export const money = (n: number) => 'J$' + Math.round(Number(n) || 0).toLocaleString('en-US');
-export const compact = (n: number) =>
-  n >= 1000 ? 'J$' + (Math.round(n / 100) / 10).toLocaleString('en-US') + 'k' : money(n);
+export const money = (n: number) => 'J$' + Math.round(Number(n) || 0).toLocaleString();
+export const compact = (n: number) => (n >= 1000 ? 'J$' + (Math.round(n / 100) / 10).toLocaleString() + 'k' : money(n));
 export const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -94,9 +93,9 @@ export function ago(iso: string) {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   if (s < 86400 * 7) return `${Math.floor(s / 86400)} d ago`;
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 export function clock(iso: string) {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
