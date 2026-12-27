@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { one } from "./db";
-import { readToken, SessionSecretError, signToken } from "./password";
+import { readPayToken, readToken, SessionSecretError, signToken } from "./password";
 
 export type User = {
   id: number;
@@ -34,6 +34,23 @@ export async function currentUser(req?: Request): Promise<User | null> {
     [p.uid],
   );
   return u && !u.suspended ? u : null;
+}
+
+/**
+ * The buyer behind a pay link (the phone app opens the web PayPal test checkout with one),
+ * or the signed-in user when there is no link token.
+ */
+export async function payingUser(req: Request, orderId: number, linkToken: string | null | undefined) {
+  if (!linkToken) return requireUser(req);
+  const uid = readPayToken(linkToken, orderId);
+  const u = uid
+    ? await one<User>(
+        "SELECT id, name, email, role, headline, location, color, wallet, suspended FROM users WHERE id = $1",
+        [uid],
+      )
+    : null;
+  if (!u || u.suspended) throw new HttpError(401, "This payment link has expired. Open it again from the app.");
+  return u;
 }
 
 export class HttpError extends Error {

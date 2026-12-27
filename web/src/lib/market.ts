@@ -1,6 +1,8 @@
 import { HttpError, type User } from "./auth";
 import { openConversation } from "./conversations";
 import { one, q } from "./db";
+import { DEMO_RATE_TEXT, isPaypalOrderId, usdCentsForJmd, usdValue } from "./paypal";
+import { paypalReady, verifyPaypalOrder } from "./paypalVerify";
 
 // Listings, orders and escrow. Conversations and the seller/admin views live in their own
 // modules and are re-exported here so routes keep importing from "@/lib/market".
@@ -199,7 +201,13 @@ export async function getOrder(u: User, id: number) {
   if (u.role !== "admin" && o.buyer_id !== u.id && o.seller_id !== u.id)
     throw new HttpError(403, "That order isn't yours.");
   const ledger = await q("SELECT kind, amount, note, created_at FROM ledger WHERE order_id = $1 ORDER BY id", [id]);
-  return { ...o, review: typeof o.review === "string" ? JSON.parse(o.review as string) : o.review, ledger };
+  return {
+    ...o,
+    review: typeof o.review === "string" ? JSON.parse(o.review as string) : o.review,
+    ledger,
+    // What the PayPal test checkout charges for this order, in US dollars at the demo rate.
+    usd_total: usdValue(usdCentsForJmd(o.price + o.buyer_fee)),
+  };
 }
 
 export async function listOrders(u: User, as: "buyer" | "seller" | "all") {
@@ -236,7 +244,15 @@ export async function orderAction(
   u: User,
   id: number,
   action: string,
-  payload: { note?: string; reason?: string; rating?: number; body?: string; resolution?: "refund" | "release" } = {},
+  payload: {
+    note?: string;
+    reason?: string;
+    rating?: number;
+    body?: string;
+    resolution?: "refund" | "release";
+    method?: string;
+    paypalOrderId?: string;
+  } = {},
 ) {
   const o = await one<OrderRow>(
     "SELECT id, buyer_id, seller_id, status, price, buyer_fee, commission, conversation_id, listing_id FROM orders WHERE id = $1",
@@ -256,11 +272,48 @@ export async function orderAction(
     case "pay": {
       need(isBuyer, "Only the buyer can pay.");
       need(o.status === "awaiting_payment", "This order is already paid.");
-      await q("UPDATE orders SET status = 'in_progress', paid_at = now() WHERE id = $1", [id]);
-      await q(
-        "INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'hold',$3,'Buyer paid into escrow (demo card)')",
-        [id, u.id, held],
-      );
+      let how = "demo card";
+      let paypalId: string | null = null;
+      if (payload.method === "paypal") {
+        // PayPal test checkout (sandbox): fund the escrow only once PayPal itself confirms
+        // a completed payment of exactly this order's total in US dollars.
+        if (!paypalReady()) throw new HttpError(409, "PayPal test checkout isn't set up on this server.");
+        paypalId = payload.paypalOrderId ?? "";
+        if (!isPaypalOrderId(paypalId)) throw new HttpError(400, "That isn't a PayPal order.");
+        const used = await one("SELECT id FROM orders WHERE paypal_order_id = $1", [paypalId]);
+        if (used) throw new HttpError(409, "That PayPal payment has already been used for an order.");
+        const cents = usdCentsForJmd(held);
+        const check = await verifyPaypalOrder(paypalId, cents);
+        if (!check.ok && check.status === "unverified") {
+          console.error(`PayPal check for order ${id} could not run: ${check.reason}`);
+          throw new HttpError(503, "We couldn't confirm the PayPal payment yet. Try again in a minute.");
+        }
+        if (!check.ok) {
+          console.error(`PayPal check for order ${id} failed: ${check.reason}`);
+          throw new HttpError(402, "PayPal didn't confirm a payment for this order's total.");
+        }
+        how = `PayPal sandbox order ${paypalId}, US$${usdValue(cents)} at ${DEMO_RATE_TEXT.toLowerCase()}`;
+      }
+      // Only one request can move the order out of awaiting_payment, and each PayPal order id
+      // is stored once (unique index), so the escrow can't be funded twice.
+      let paid: { id: number } | null;
+      try {
+        paid = await one<{ id: number }>(
+          "UPDATE orders SET status = 'in_progress', paid_at = now(), paypal_order_id = $2 WHERE id = $1 AND status = 'awaiting_payment' RETURNING id",
+          [id, paypalId],
+        );
+      } catch (e) {
+        if ((e as { code?: string }).code === "23505")
+          throw new HttpError(409, "That PayPal payment has already been used for an order.");
+        throw e;
+      }
+      need(paid !== null, "This order is already paid.");
+      await q("INSERT INTO ledger (order_id, user_id, kind, amount, note) VALUES ($1,$2,'hold',$3,$4)", [
+        id,
+        u.id,
+        held,
+        `Buyer paid into escrow (${how})`,
+      ]);
       await note(
         o,
         u.id,

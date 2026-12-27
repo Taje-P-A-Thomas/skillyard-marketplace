@@ -79,4 +79,7 @@ export const SCHEMA = [
     note TEXT DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`,
+  // Dec 2026: PayPal test checkout. Each PayPal order id can fund one order only.
+  `ALTER TABLE orders ADD COLUMN IF NOT EXISTS paypal_order_id TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS orders_paypal_order_id_key ON orders (paypal_order_id)`,
 ];

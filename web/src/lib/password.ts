@@ -39,13 +39,15 @@ export function sessionSecret(env: NodeJS.ProcessEnv = process.env): string {
 const secret = () => sessionSecret();
 
 /** Signed session token: base64url(JSON).signature. Used as a cookie on the web and a bearer token in the phone app. */
-export function signToken(payload: { uid: number; exp: number }) {
+export function signToken(payload: { uid: number; exp: number; scope?: "pay"; oid?: number }) {
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = createHmac("sha256", secret()).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
 
-export function readToken(token: string | undefined | null): { uid: number; exp: number } | null {
+function readSigned(
+  token: string | undefined | null,
+): { uid: number; exp: number; scope?: string; oid?: number } | null {
   if (!token) return null;
   const [body, sig] = token.split(".");
   if (!body || !sig) return null;
@@ -57,4 +59,26 @@ export function readToken(token: string | undefined | null): { uid: number; exp:
   } catch {
     return null;
   }
+}
+
+/** A full session token. A pay-link token (which has a scope) is never accepted as a session. */
+export function readToken(token: string | undefined | null): { uid: number; exp: number } | null {
+  const p = readSigned(token);
+  return p && p.scope === undefined ? { uid: p.uid, exp: p.exp } : null;
+}
+
+const PAY_LINK_LIFE = 30 * 60 * 1000;
+
+/**
+ * A short-lived link token that lets the phone app open the web PayPal test checkout for one order.
+ * It can only pay that one order, as that buyer, and does nothing else.
+ */
+export function signPayToken(uid: number, orderId: number, now = Date.now()) {
+  return signToken({ uid, exp: now + PAY_LINK_LIFE, scope: "pay", oid: orderId });
+}
+
+/** The buyer's user id when `token` is a live pay-link token for `orderId`, else null. */
+export function readPayToken(token: string | undefined | null, orderId: number): number | null {
+  const p = readSigned(token);
+  return p && p.scope === "pay" && p.oid === orderId ? p.uid : null;
 }

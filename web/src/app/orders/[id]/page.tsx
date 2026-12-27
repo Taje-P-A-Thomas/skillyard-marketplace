@@ -57,6 +57,7 @@ function OrderInner() {
   const fresh = useSearchParams().get("new");
   const { me } = useSession();
   const { data, loading, error, setData } = useApi<{ order: Order }>(`/api/orders/${id}`, { poll: 6000 });
+  const { data: paypal } = useApi<{ enabled: boolean }>("/api/paypal");
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"" | "deliver" | "revision" | "dispute">("");
   const [stars, setStars] = useState(5);
@@ -326,9 +327,16 @@ function OrderInner() {
               <p className="text-sm text-slate-600">This order is closed.</p>
             ) : null}
             {o.status === "awaiting_payment" && role === "buyer" ? (
-              <button disabled={busy} onClick={() => act("pay")} className="btn-primary">
-                Pay {money(held)} (demo)
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button disabled={busy} onClick={() => act("pay")} className="btn-primary">
+                  Pay {money(held)} (demo)
+                </button>
+                {paypal?.enabled ? (
+                  <Link href={`/pay/${o.id}`} className="btn-ghost">
+                    Pay with PayPal (test sandbox)
+                  </Link>
+                ) : null}
+              </div>
             ) : null}
           </div>
         </div>
