@@ -134,3 +134,7 @@ eas build -p ios --profile preview
 `npm test` runs the unit tests, `npm run lint` and `npm run format:check` run ESLint and Prettier, and `npm run typecheck` runs TypeScript.
 In this repo each of `mobile/` and `web/` has its own copy of these scripts; run them inside that folder.
 GitHub Actions runs all four on every push to main (the CI badge above).
+
+## Licence
+
+All rights reserved. Copyright (c) 2026 Tajé Pierre André Thomas. The code is published so people can read it; copying, modifying, distributing or using it needs his written permission. See [LICENSE](LICENSE).
