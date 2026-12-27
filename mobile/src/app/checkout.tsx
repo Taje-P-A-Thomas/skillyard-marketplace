@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, ErrorBox, Field, GigArt, Header, Loading, Row, styles as ui } from '../components/ui';
 import { api, useApi } from '../lib/api';
 import { BUYER_FEE, money, pkgLabel, type Listing, type PackageName } from '../lib/data';
+import { openPaypalCheckout, usePaypal } from '../lib/paypal';
 import { useSession } from '../lib/session';
 import { colors } from '../lib/theme';
 
@@ -24,12 +25,14 @@ export default function Checkout() {
   const [brief, setBrief] = useState('');
   const [card, setCard] = useState('visa');
   const [busy, setBusy] = useState(false);
+  const paypal = usePaypal();
 
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorBox message={error ?? 'Not found'} onRetry={() => reload()} />;
   const l = data.listing;
   const p = l.packages[pkg];
   const fee = Math.round(p.price * BUYER_FEE);
+  const usingPaypal = Boolean(paypal) && card === 'paypal';
 
   const pay = async () => {
     if (brief.trim().length < 10) {
@@ -41,6 +44,13 @@ export default function Checkout() {
       const { id: orderId } = await api<{ id: number }>('/api/orders', {
         body: { listingId: l.id, package: pkg, requirements: brief },
       });
+      if (usingPaypal) {
+        // PayPal test checkout opens in the browser; the order screen refreshes when you come back.
+        router.replace(`/order/${orderId}`);
+        await openPaypalCheckout(orderId);
+        say('Finish the PayPal test payment in your browser, then come back');
+        return;
+      }
       await api(`/api/orders/${orderId}`, { body: { action: 'pay' } });
       say(`${money(p.price + fee)} is held safely in escrow`);
       router.replace(`/order/${orderId}`);
@@ -132,6 +142,32 @@ export default function Checkout() {
               </Pressable>
             ))}
           </View>
+          {paypal ? (
+            <Pressable
+              onPress={() => setCard('paypal')}
+              accessibilityRole="button"
+              accessibilityLabel="Pay with PayPal, test sandbox"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                padding: 14,
+                borderRadius: 16,
+                borderWidth: 2,
+                borderColor: card === 'paypal' ? colors.accent : colors.border,
+                backgroundColor: card === 'paypal' ? colors.accentSoft : colors.surface,
+              }}
+            >
+              <Ionicons name="logo-paypal" size={22} color="#003087" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: colors.text }}>Pay with PayPal (test)</Text>
+                <Text style={{ color: colors.textDim, fontSize: 13, marginTop: 2 }}>
+                  PayPal sandbox, no real money. Opens in your browser. {paypal.rateText}.
+                </Text>
+              </View>
+              {card === 'paypal' ? <Ionicons name="checkmark-circle" size={20} color={colors.accent} /> : null}
+            </Pressable>
+          ) : null}
         </View>
 
         <Card style={{ gap: 2 }}>
@@ -160,7 +196,12 @@ export default function Checkout() {
           borderTopColor: colors.border,
         }}
       >
-        <Button title={`Pay ${money(p.price + fee)} into escrow`} icon="lock-closed" onPress={pay} busy={busy} />
+        <Button
+          title={usingPaypal ? 'Pay with PayPal (test)' : `Pay ${money(p.price + fee)} into escrow`}
+          icon={usingPaypal ? 'logo-paypal' : 'lock-closed'}
+          onPress={pay}
+          busy={busy}
+        />
       </View>
     </KeyboardAvoidingView>
   );

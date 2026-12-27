@@ -18,6 +18,7 @@ import {
 } from '../../components/ui';
 import { api, useApi } from '../../lib/api';
 import { ago, money, pkgLabel, type OrderStatus } from '../../lib/data';
+import { openPaypalCheckout, useOnReturnToApp, usePaypal } from '../../lib/paypal';
 import { useSession } from '../../lib/session';
 import { colors } from '../../lib/theme';
 
@@ -69,6 +70,9 @@ export default function OrderScreen() {
   const [note, setNote] = useState('');
   const [stars, setStars] = useState(5);
   const [busy, setBusy] = useState<string | null>(null);
+  const paypal = usePaypal();
+  // Coming back from the PayPal test checkout in the browser: show the new state at once.
+  useOnReturnToApp(() => reload(true));
 
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorBox message={error ?? 'Not found'} onRetry={() => reload()} />;
@@ -89,6 +93,17 @@ export default function OrderScreen() {
       setNote('');
       if (done) say(done);
       if (action === 'approve' || action === 'resolve' || action === 'cancel') refresh();
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const payWithPaypal = async () => {
+    setBusy('paypal');
+    try {
+      await openPaypalCheckout(o.id);
     } catch (e) {
       say((e as Error).message);
     } finally {
@@ -271,11 +286,27 @@ export default function OrderScreen() {
     );
   else if (o.status === 'awaiting_payment' && isBuyer)
     next = (
-      <Button
-        title={`Pay ${money(held)} into escrow`}
-        onPress={() => act('pay', {}, 'Paid into escrow')}
-        busy={busy === 'pay'}
-      />
+      <View style={{ gap: 10 }}>
+        <Button
+          title={`Pay ${money(held)} into escrow`}
+          onPress={() => act('pay', {}, 'Paid into escrow')}
+          busy={busy === 'pay'}
+        />
+        {paypal ? (
+          <>
+            <Button
+              title="Pay with PayPal (test)"
+              icon="logo-paypal"
+              kind="ghost"
+              onPress={payWithPaypal}
+              busy={busy === 'paypal'}
+            />
+            <Text style={{ color: colors.textDim, fontSize: 13 }}>
+              PayPal sandbox test, no real money. It opens in your browser; this order updates when you come back.
+            </Text>
+          </>
+        ) : null}
+      </View>
     );
   else
     next = (

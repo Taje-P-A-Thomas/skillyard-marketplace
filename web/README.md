@@ -28,7 +28,7 @@ This is a portfolio concept. The brand, people and listings are made up, and no 
 
 ## Features
 
-- **Buyers:** search and browse by category, gig pages with three packages, checkout with a demo card, order tracking, chat with the seller, approve / ask for a revision / open a dispute, reviews.
+- **Buyers:** search and browse by category, gig pages with three packages, checkout with a demo card or PayPal (test sandbox, see "Pay with PayPal" in the main README), order tracking, chat with the seller, approve / ask for a revision / open a dispute, reviews.
 - **Sellers:** dashboard with earnings, wallet and payout, active orders, deliver work, create and pause listings.
 - **Escrow:** the buyer pays the price plus a 5% service fee into escrow. On approval the seller gets the price minus a 10% commission. Cancelling before delivery refunds the buyer. Every movement is written to a ledger.
 - **Admin panel:** marketplace totals, sales charts, dispute resolution (refund or release), suspend users, pause listings, all orders and the full ledger.

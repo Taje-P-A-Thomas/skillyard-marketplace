@@ -33,10 +33,32 @@ This is a portfolio concept. The brand, people and listings are made up, and no 
 
 ## Features
 
-- **Buyers:** search and browse by category, gig pages with three packages, checkout with a demo card, order tracking, chat with the seller, approve / ask for a revision / open a dispute, reviews.
+- **Buyers:** search and browse by category, gig pages with three packages, checkout with a demo card or PayPal (test sandbox), order tracking, chat with the seller, approve / ask for a revision / open a dispute, reviews.
 - **Sellers:** dashboard with earnings, wallet and payout, active orders, deliver work, create and pause listings.
 - **Escrow:** the buyer pays the price plus a 5% service fee into escrow. On approval the seller gets the price minus a 10% commission. Cancelling before delivery refunds the buyer. Every movement is written to a ledger.
 - **Admin panel:** marketplace totals, sales charts, dispute resolution (refund or release), suspend users, pause listings, all orders and the full ledger.
+
+## Pay with PayPal (test sandbox)
+
+Next to the demo cards, the buyer can pay an order into escrow with **PayPal's sandbox**. It is a test: no real money moves, and every PayPal screen in the app says so.
+
+- **Web:** at checkout pick **Pay with PayPal (test sandbox)**, then use PayPal's button. An unpaid order's page also has a **Pay with PayPal (test sandbox)** link.
+- **Phone app:** pick **Pay with PayPal (test)** at checkout, or tap it on an unpaid order. The app opens the web app's PayPal page for that order in the browser (with a 30-minute link that can only pay that one order and can't be used to sign in). Come back to the app and the order updates by itself.
+- **Prices:** Skillyard prices are in Jamaican dollars, but PayPal charges US dollars, so PayPal is charged at a fixed demo rate of **US$1 = J$155** (shown at checkout). The escrow ledger still holds the J$ amount.
+- **Checked on the server:** before an order is funded into escrow, the server asks PayPal itself whether the PayPal order is `COMPLETED`, in USD, for exactly the order's total. Each PayPal order id can fund one order only (stored on the order, unique). The check lives in `orderAction` in `web/src/lib/market.ts`, with the other money rules; the PayPal pieces are in `web/src/lib/paypal.ts` and `web/src/lib/paypalVerify.ts`. If PayPal can't be reached, nothing is funded and the buyer can tap **Check the PayPal payment again**.
+- **Off by default:** without both settings below, no PayPal option shows anywhere and checkout works exactly as before with the demo cards.
+
+| Setting | Where | What it is |
+|---|---|---|
+| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | web (Vercel) | Client ID of a PayPal **sandbox** app (public; it goes to the browser) |
+| `PAYPAL_CLIENT_SECRET` | web (Vercel), server only | Secret of the same sandbox app, used only to check payments with PayPal |
+| `PAYPAL_ENV` | web (Vercel) | Leave unset for the sandbox |
+
+The phone app needs no setting: it asks the web app (`GET /api/paypal`) whether PayPal is switched on.
+
+**To test it:** in the PayPal developer dashboard (developer.paypal.com), open **Testing tools > Sandbox accounts** and use the **Personal** (buyer) sandbox account's email and password in PayPal's window. Then open the order: it shows as paid into escrow, and its ledger line names the PayPal sandbox order id.
+
+**Database:** this adds one column, `orders.paypal_order_id` (with a unique index). Like the rest of the schema, it is added automatically when the server starts (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS` in `web/src/lib/schema.ts`), so nothing has to be run by hand on Neon. Existing orders and the demo logins are unchanged.
 
 ## Demo accounts
 
