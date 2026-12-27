@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { checkPassword, hashPassword, readToken, signToken } from "../src/lib/password.ts";
+import {
+  checkPassword,
+  hashPassword,
+  readToken,
+  SessionSecretError,
+  sessionSecret,
+  signToken,
+} from "../src/lib/password.ts";
 
 describe("password hashing", () => {
   it("stores a salted scrypt hash, never the password", () => {
@@ -47,5 +54,34 @@ describe("session tokens", () => {
 
   it("rejects payloads without a numeric user id", () => {
     assert.equal(readToken(signToken({ uid: "7", exp: future() })), null);
+  });
+});
+
+describe("session secret", () => {
+  it("uses SESSION_SECRET when it is set", () => {
+    assert.equal(sessionSecret({ SESSION_SECRET: "abc", VERCEL: "1" }), "abc");
+    assert.equal(sessionSecret({ SESSION_SECRET: "abc", NODE_ENV: "production" }), "abc");
+    assert.equal(sessionSecret({ SESSION_SECRET: "abc" }), "abc");
+  });
+
+  it("falls back to a dev-only key on a developer's machine and in tests", () => {
+    assert.equal(typeof sessionSecret({}), "string");
+    assert.ok(sessionSecret({ NODE_ENV: "development" }).length > 0);
+    assert.ok(sessionSecret({ NODE_ENV: "test" }).length > 0);
+  });
+
+  it("fails closed on a deployed server with no secret", () => {
+    for (const env of [{ VERCEL: "1" }, { NODE_ENV: "production" }, { VERCEL: "1", SESSION_SECRET: "   " }]) {
+      assert.throws(() => sessionSecret(env), SessionSecretError);
+    }
+  });
+
+  it("has no minimum length, so an existing short secret keeps sign-in working", () => {
+    assert.equal(sessionSecret({ VERCEL: "1", SESSION_SECRET: "short" }), "short");
+  });
+
+  it("gives visitors a message that names no server settings", () => {
+    const err = new SessionSecretError("SESSION_SECRET is not set");
+    assert.doesNotMatch(err.publicMessage, /SESSION_SECRET/);
   });
 });

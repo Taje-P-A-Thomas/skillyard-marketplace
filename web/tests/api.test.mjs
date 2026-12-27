@@ -142,4 +142,22 @@ describe("API routes", () => {
     assert.equal(res.status, 400);
     assert.equal((await res.json()).error, "You can't order your own service.");
   });
+
+  it("turns sign-in off (503, no cookie) on a deployed server with no SESSION_SECRET", async () => {
+    const saved = { VERCEL: process.env.VERCEL, SESSION_SECRET: process.env.SESSION_SECRET };
+    process.env.VERCEL = "1";
+    delete process.env.SESSION_SECRET;
+    try {
+      const res = await demo(req("/api/auth/demo", { body: { role: "buyer" } }));
+      assert.equal(res.status, 503);
+      assert.equal(res.headers.get("set-cookie"), null);
+      assert.doesNotMatch((await res.json()).error, /SESSION_SECRET/);
+      assert.equal((await me(req("/api/me", { token: buyer }))).status, 503, "old tokens are not trusted either");
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
 });

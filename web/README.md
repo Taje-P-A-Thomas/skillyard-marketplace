@@ -68,7 +68,7 @@ npm ci
 npm run dev          # http://localhost:3000, uses PGlite in memory
 ```
 
-For a real database, set `DATABASE_URL` (Neon connection string) and `SESSION_SECRET` (any long random string).
+For a real database, set `DATABASE_URL` (Neon connection string) and `SESSION_SECRET` (any long random string). A deployed server turns sign-in off until `SESSION_SECRET` is set, rather than signing sessions with a known key.
 
 ```bash
 cd mobile

@@ -25,7 +25,7 @@ This is a portfolio concept. The brand, people and listings are made up, and no 
 
 - **Design:** Rounded marketplace style with a new rising-posts logo. New app icon, splash screen and web icon to match (Dec 2026).
 - **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. Screens show skeleton cards while data loads.
-- **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points, and no text is smaller than 11 points. Checked with axe-core on every screen of the test flow.
+- **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points, and no text is smaller than 11 points. Checked with axe-core during development.
 | Folder | What it is |
 |---|---|
 | `web/` | Next.js 16 web app and the API that the phone app also uses |
@@ -73,7 +73,7 @@ npm ci
 npm run dev          # http://localhost:3000, uses PGlite in memory
 ```
 
-For a real database, set `DATABASE_URL` (Neon connection string) and `SESSION_SECRET` (any long random string).
+For a real database, set `DATABASE_URL` (Neon connection string) and `SESSION_SECRET` (any long random string). A deployed server turns sign-in off until `SESSION_SECRET` is set, rather than signing sessions with a known key.
 
 ```bash
 cd mobile
