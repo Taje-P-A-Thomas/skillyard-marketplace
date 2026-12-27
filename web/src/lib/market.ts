@@ -1,5 +1,11 @@
 import { HttpError, type User } from "./auth";
+import { openConversation } from "./conversations";
 import { one, q } from "./db";
+
+// Listings, orders and escrow. Conversations and the seller/admin views live in their own
+// modules and are re-exported here so routes keep importing from "@/lib/market".
+export { getMessages, listConversations, openConversation, sendMessage } from "./conversations";
+export { adminLedger, adminOverview, adminUsers, sellerStats, setSuspended, withdraw } from "./admin";
 
 export const BUYER_FEE = 0.05; // service fee the buyer pays on top
 export const COMMISSION = 0.1; // platform's cut from the seller on release
@@ -138,75 +144,6 @@ export async function setListingStatus(u: User, id: number, status: string) {
   if (u.role !== "admin" && l.seller_id !== u.id) throw new HttpError(403, "That isn't your listing.");
   if (status === "removed" && u.role !== "admin") throw new HttpError(403, "Only admins can remove listings.");
   await q("UPDATE listings SET status = $1 WHERE id = $2", [status, id]);
-}
-
-// ---------- conversations ----------
-
-export async function openConversation(u: User, listingId: number) {
-  const l = await one<{ seller_id: number }>("SELECT seller_id FROM listings WHERE id = $1", [listingId]);
-  if (!l) throw new HttpError(404, "Listing not found.");
-  if (l.seller_id === u.id) throw new HttpError(400, "You can't message yourself.");
-  const [c] = await q<{ id: number }>(
-    "INSERT INTO conversations (listing_id, buyer_id, seller_id) VALUES ($1,$2,$3) ON CONFLICT (listing_id, buyer_id) DO UPDATE SET listing_id = EXCLUDED.listing_id RETURNING id",
-    [listingId, u.id, l.seller_id],
-  );
-  return c.id;
-}
-
-async function convFor(u: User, id: number) {
-  const c = await one<{ id: number; buyer_id: number; seller_id: number; listing_id: number }>(
-    "SELECT * FROM conversations WHERE id = $1",
-    [id],
-  );
-  if (!c) throw new HttpError(404, "Conversation not found.");
-  if (u.role !== "admin" && c.buyer_id !== u.id && c.seller_id !== u.id)
-    throw new HttpError(403, "That conversation isn't yours.");
-  return c;
-}
-
-export async function listConversations(u: User) {
-  return q(
-    `
-    SELECT c.id, c.updated_at, l.id AS listing_id, l.title AS listing_title, l.category,
-           other.id AS other_id, other.name AS other_name, other.color AS other_color,
-           m.body AS last_body, m.sender_id AS last_sender, m.created_at AS last_at
-    FROM conversations c
-    JOIN listings l ON l.id = c.listing_id
-    JOIN users other ON other.id = CASE WHEN c.buyer_id = $1 THEN c.seller_id ELSE c.buyer_id END
-    LEFT JOIN LATERAL (SELECT body, sender_id, created_at FROM messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) m ON TRUE
-    WHERE c.buyer_id = $1 OR c.seller_id = $1
-    ORDER BY COALESCE(m.created_at, c.updated_at) DESC`,
-    [u.id],
-  );
-}
-
-export async function getMessages(u: User, convId: number, after = 0) {
-  const c = await convFor(u, convId);
-  const msgs = await q(
-    "SELECT m.id, m.sender_id, m.body, m.kind, m.created_at, s.name AS sender_name, s.color AS sender_color FROM messages m JOIN users s ON s.id = m.sender_id WHERE m.conversation_id = $1 AND m.id > $2 ORDER BY m.id ASC",
-    [convId, after],
-  );
-  const info = await one(
-    `SELECT l.id AS listing_id, l.title AS listing_title, l.category, b.id AS buyer_id, b.name AS buyer_name, b.color AS buyer_color, s.id AS seller_id, s.name AS seller_name, s.color AS seller_color
-    FROM conversations c JOIN listings l ON l.id = c.listing_id JOIN users b ON b.id = c.buyer_id JOIN users s ON s.id = c.seller_id WHERE c.id = $1`,
-    [c.id],
-  );
-  const orders = await q("SELECT id, status, package, price FROM orders WHERE conversation_id = $1 ORDER BY id DESC", [
-    c.id,
-  ]);
-  return { info, messages: msgs, orders };
-}
-
-export async function sendMessage(u: User, convId: number, body: string, kind = "text") {
-  await convFor(u, convId);
-  const text = body.trim().slice(0, 2000);
-  if (!text) throw new HttpError(400, "Write a message first.");
-  const [m] = await q<{ id: number }>(
-    "INSERT INTO messages (conversation_id, sender_id, body, kind) VALUES ($1,$2,$3,$4) RETURNING id",
-    [convId, u.id, text, kind],
-  );
-  await q("UPDATE conversations SET updated_at = now() WHERE id = $1", [convId]);
-  return m.id;
 }
 
 // ---------- orders and escrow ----------
@@ -447,76 +384,4 @@ async function refund(o: OrderRow, held: number, why: string) {
     held,
     why,
   ]);
-}
-
-// ---------- seller and admin ----------
-
-export async function sellerStats(u: User) {
-  const s = await one<Record<string, number>>(
-    `
-    SELECT
-      COALESCE(SUM(CASE WHEN status = 'completed' THEN price - commission END), 0)::int AS earned,
-      COALESCE(SUM(CASE WHEN status IN ('in_progress','delivered','disputed') THEN price - commission END), 0)::int AS pending,
-      COUNT(*) FILTER (WHERE status IN ('in_progress','delivered'))::int AS active,
-      COUNT(*) FILTER (WHERE status = 'completed')::int AS completed
-    FROM orders WHERE seller_id = $1`,
-    [u.id],
-  );
-  const rating = await one<{ avg: number; n: number }>(
-    "SELECT COALESCE(AVG(r.rating),0)::float AS avg, COUNT(*)::int AS n FROM reviews r JOIN listings l ON l.id = r.listing_id WHERE l.seller_id = $1",
-    [u.id],
-  );
-  return { ...s, wallet: u.wallet, rating: rating?.avg || 0, reviews: rating?.n || 0 };
-}
-
-export async function withdraw(u: User) {
-  if (u.wallet <= 0) throw new HttpError(400, "There's nothing to withdraw yet.");
-  await q("UPDATE users SET wallet = 0 WHERE id = $1", [u.id]);
-  await q("INSERT INTO ledger (user_id, kind, amount, note) VALUES ($1,'payout',$2,'Withdrawn to bank (demo)')", [
-    u.id,
-    u.wallet,
-  ]);
-  return u.wallet;
-}
-
-export async function adminOverview() {
-  const totals = await one<Record<string, number>>(`
-    SELECT
-      (SELECT COALESCE(SUM(price + buyer_fee),0) FROM orders WHERE status <> 'awaiting_payment' AND status <> 'cancelled')::int AS gmv,
-      (SELECT COALESCE(SUM(price + buyer_fee),0) FROM orders WHERE status IN ('in_progress','delivered','disputed'))::int AS escrow,
-      (SELECT COALESCE(SUM(amount),0) FROM ledger WHERE kind = 'fee')::int AS revenue,
-      (SELECT COUNT(*) FROM users)::int AS users,
-      (SELECT COUNT(*) FROM users WHERE role = 'seller')::int AS sellers,
-      (SELECT COUNT(*) FROM listings WHERE status = 'active')::int AS listings,
-      (SELECT COUNT(*) FROM orders WHERE status = 'disputed')::int AS disputes,
-      (SELECT COUNT(*) FROM orders WHERE status <> 'awaiting_payment')::int AS orders`);
-  const byMonth = await q(`
-    SELECT to_char(date_trunc('month', created_at), 'Mon') AS month, date_trunc('month', created_at) AS m, SUM(price + buyer_fee)::int AS gmv, COUNT(*)::int AS n
-    FROM orders WHERE status NOT IN ('awaiting_payment','cancelled') AND created_at > now() - interval '6 months'
-    GROUP BY 1, 2 ORDER BY 2`);
-  const byCategory = await q(
-    `SELECT l.category, COUNT(*)::int AS n, SUM(o.price)::int AS gmv FROM orders o JOIN listings l ON l.id = o.listing_id WHERE o.status NOT IN ('awaiting_payment','cancelled') GROUP BY 1 ORDER BY 3 DESC`,
-  );
-  const disputes = await q(
-    `SELECT o.id, o.dispute_reason, o.price, o.buyer_fee, o.created_at, l.title AS listing_title, b.name AS buyer_name, s.name AS seller_name FROM orders o JOIN listings l ON l.id = o.listing_id JOIN users b ON b.id = o.buyer_id JOIN users s ON s.id = o.seller_id WHERE o.status = 'disputed' ORDER BY o.created_at`,
-  );
-  return { totals, byMonth, byCategory, disputes };
-}
-
-export async function adminUsers() {
-  return q(`SELECT u.id, u.name, u.email, u.role, u.location, u.color, u.wallet, u.suspended, u.created_at,
-    (SELECT COUNT(*) FROM listings WHERE seller_id = u.id)::int AS listings,
-    (SELECT COUNT(*) FROM orders WHERE buyer_id = u.id OR seller_id = u.id)::int AS orders
-    FROM users u ORDER BY u.role, u.name`);
-}
-
-export async function setSuspended(admin: User, id: number, suspended: boolean) {
-  if (admin.id === id) throw new HttpError(400, "You can't suspend yourself.");
-  await q("UPDATE users SET suspended = $2 WHERE id = $1 AND role <> 'admin'", [id, suspended]);
-}
-
-export async function adminLedger() {
-  return q(
-    `SELECT g.id, g.order_id, g.kind, g.amount, g.note, g.created_at, u.name AS user_name FROM ledger g LEFT JOIN users u ON u.id = g.user_id ORDER BY g.created_at DESC LIMIT 80`,
-  );
 }
