@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { Avatar, Badge, Button, Card, Field, Header, styles as ui } from '../../components/ui';
-import { API_URL } from '../../lib/api';
+import { API_URL, apiText } from '../../lib/api';
 import { money } from '../../lib/data';
 import { useSession } from '../../lib/session';
 import { colors } from '../../lib/theme';
@@ -73,11 +73,24 @@ export default function Profile() {
               </Text>
             ) : null}
             <Button
+              title="Share my data"
+              kind="ghost"
+              icon="download-outline"
+              busy={busy === 'export'}
+              onPress={() =>
+                run('export', async () => {
+                  const json = await apiText('/api/export');
+                  await Share.share({ title: 'My Skillyard data (JSON)', message: json });
+                })
+              }
+              style={{ marginTop: 8, alignSelf: 'stretch' }}
+            />
+            <Button
               title="Sign out"
               kind="ghost"
               icon="log-out-outline"
               onPress={logout}
-              style={{ marginTop: 8, alignSelf: 'stretch' }}
+              style={{ alignSelf: 'stretch' }}
             />
           </Card>
         ) : (

@@ -1,3 +1,6 @@
+/** Raise this by one whenever SCHEMA changes, so warm databases pick the change up (see setup.ts). */
+export const SCHEMA_VERSION = 2;
+
 /** The database tables, created when the database starts up. */
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)`,
@@ -82,4 +85,31 @@ export const SCHEMA = [
   // Dec 2026: PayPal test checkout. Each PayPal order id can fund one order only.
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS paypal_order_id TEXT`,
   `CREATE UNIQUE INDEX IF NOT EXISTS orders_paypal_order_id_key ON orders (paypal_order_id)`,
+  // Dec 30, 2026 (schema version 2): sign-in limits, admin audit log, demo upkeep, indexes.
+  `CREATE TABLE IF NOT EXISTS sign_in_attempts (
+    id BIGSERIAL PRIMARY KEY,
+    ip_hash TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS sign_in_attempts_recent ON sign_in_attempts (ip_hash, kind, created_at)`,
+  `CREATE TABLE IF NOT EXISTS admin_log (
+    id SERIAL PRIMARY KEY,
+    admin_id INT REFERENCES users(id),
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id INT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS app_jobs (
+    name TEXT PRIMARY KEY,
+    ran_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ`,
+  `ALTER TABLE listings ADD COLUMN IF NOT EXISTS status_changed_at TIMESTAMPTZ`,
+  `CREATE INDEX IF NOT EXISTS orders_buyer ON orders (buyer_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS orders_seller ON orders (seller_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS messages_conversation ON messages (conversation_id, id)`,
+  `CREATE INDEX IF NOT EXISTS ledger_order ON ledger (order_id)`,
 ];

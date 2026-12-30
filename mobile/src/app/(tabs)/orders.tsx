@@ -3,51 +3,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { AdminPanel } from '../../components/AdminPanel';
+import { OrderItem } from '../../components/OrderItem';
 import { SignInPrompt } from '../../components/SignInPrompt';
-import {
-  Avatar,
-  Button,
-  Card,
-  Empty,
-  ErrorBox,
-  GigArt,
-  Header,
-  Loading,
-  StatusBadge,
-  styles as ui,
-} from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, GigArt, Header, Loading, styles as ui } from '../../components/ui';
 import { api, useApi } from '../../lib/api';
-import { ago, cat, compact, money, pkgLabel, type Listing, type OrderRow } from '../../lib/data';
+import { cat, compact, money, type Listing, type OrderRow } from '../../lib/data';
 import { useSession } from '../../lib/session';
 import { colors } from '../../lib/theme';
-
-function OrderItem({ o, as }: { o: OrderRow; as: 'buyer' | 'seller' | 'admin' }) {
-  const who =
-    as === 'buyer' ? { name: o.seller_name, color: o.seller_color } : { name: o.buyer_name, color: o.buyer_color };
-  return (
-    <Pressable onPress={() => router.push(`/order/${o.id}`)} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
-      <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14 }}>
-        <GigArt category={o.category} height={56} radius={14} size={22} style={{ width: 56 }} />
-        <View style={{ flex: 1, gap: 5 }}>
-          <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }} numberOfLines={1}>
-            {o.listing_title}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Avatar name={who.name} color={who.color} size={18} />
-            <Text style={{ color: colors.textDim, fontSize: 13, flex: 1 }} numberOfLines={1}>
-              {as === 'admin' ? `${o.buyer_name.split(' ')[0]} to ${o.seller_name.split(' ')[0]}` : who.name} ·{' '}
-              {pkgLabel(o.package)} · {ago(o.created_at)}
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <StatusBadge status={o.status} />
-            <Text style={{ fontWeight: '800', color: colors.text }}>{money(o.price)}</Text>
-          </View>
-        </View>
-      </Card>
-    </Pressable>
-  );
-}
 
 function BuyerOrders() {
   const { data, error, loading, reload } = useApi<{ orders: OrderRow[] }>('/api/orders', 15000);
@@ -255,86 +218,6 @@ function SellerDashboard() {
       ))}
       <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>
         Create new services on the Skillyard website.
-      </Text>
-    </ScrollView>
-  );
-}
-
-type AdminRes = {
-  totals: { gmv: number; escrow: number; revenue: number; users: number; sellers: number; listings: number };
-  disputes: {
-    id: number;
-    dispute_reason: string;
-    price: number;
-    buyer_fee: number;
-    listing_title: string;
-    buyer_name: string;
-    seller_name: string;
-  }[];
-  orders: OrderRow[];
-};
-
-function AdminPanel() {
-  const { data, error, loading, reload } = useApi<AdminRes>('/api/admin', 15000);
-  if (loading && !data) return <Loading />;
-  if (error || !data) return <ErrorBox message={error ?? 'Error'} onRetry={() => reload()} />;
-  const disputes = data.disputes ?? [];
-  const t = data.totals;
-  return (
-    <ScrollView
-      contentContainerStyle={{ padding: 18, gap: 14, paddingTop: 4 }}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={() => reload()} tintColor={colors.accent} />}
-    >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {[
-          ['Total sales', compact(t.gmv), 'trending-up'],
-          ['In escrow now', compact(t.escrow), 'lock-closed'],
-          ['Skillyard revenue', compact(t.revenue), 'cash'],
-          ['Members', `${t.users} · ${t.sellers} sellers`, 'people'],
-        ].map(([k, v, icon]) => (
-          <Card key={k} style={{ width: '48%', flexGrow: 1, padding: 14, gap: 6 }}>
-            <Ionicons name={icon as 'cash'} size={18} color={colors.accent} />
-            <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '600' }}>{k}</Text>
-            <Text style={{ color: colors.text, fontSize: 19, fontWeight: '900' }} numberOfLines={1}>
-              {v}
-            </Text>
-          </Card>
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={ui.h2}>Disputes</Text>
-        {disputes.length ? (
-          <View style={{ backgroundColor: colors.danger, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{disputes.length}</Text>
-          </View>
-        ) : null}
-      </View>
-      {disputes.length === 0 ? (
-        <Text style={{ color: colors.textDim }}>No open disputes. Nice.</Text>
-      ) : (
-        disputes.map((d) => (
-          <Pressable key={d.id} onPress={() => router.push(`/order/${d.id}`)}>
-            <Card style={{ gap: 6, borderColor: '#FECACA' }}>
-              <Text style={{ fontWeight: '800', color: colors.text }} numberOfLines={1}>
-                #{d.id} · {d.listing_title}
-              </Text>
-              <Text style={{ color: colors.textDim, fontSize: 13 }}>
-                {d.buyer_name} vs {d.seller_name} · {money(d.price + d.buyer_fee)} held
-              </Text>
-              <Text style={{ color: colors.text, fontSize: 14 }} numberOfLines={2}>
-                "{d.dispute_reason}"
-              </Text>
-              <Text style={{ color: colors.danger, fontWeight: '700', marginTop: 2 }}>Review and decide</Text>
-            </Card>
-          </Pressable>
-        ))
-      )}
-      <Text style={ui.h2}>Latest orders</Text>
-      {data.orders.slice(0, 12).map((o) => (
-        <OrderItem key={o.id} o={o} as="admin" />
-      ))}
-      <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>
-        Users, listings and the full ledger are on the Skillyard website admin panel.
       </Text>
     </ScrollView>
   );

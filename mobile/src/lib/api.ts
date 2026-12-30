@@ -50,23 +50,46 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
-  let res: Response;
+/** How long a request may take before the app gives up and says the server can't be reached. */
+export const TIMEOUT_MS = 20_000;
+
+async function send(path: string, opts: { method?: string; body?: unknown }): Promise<Response> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
-    res = await fetch(API_URL + path, {
+    return await fetch(API_URL + path, {
       method: opts.method ?? (opts.body ? 'POST' : 'GET'),
       headers: {
         ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: abort.signal,
     });
   } catch {
     throw new ApiError(0, "Can't reach Skillyard. Check your connection and try again.");
+  } finally {
+    clearTimeout(timer);
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || 'Something went wrong. Try again.');
-  return data as T;
+}
+
+async function fail(res: Response): Promise<never> {
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (res.status === 429) throw new ApiError(429, data.error || 'Too many tries. Wait a few minutes, then try again.');
+  throw new ApiError(res.status, data.error || 'Something went wrong. Try again.');
+}
+
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await send(path, opts);
+  if (!res.ok) return fail(res);
+  return (await res.json().catch(() => ({}))) as T;
+}
+
+/** A GET whose answer is plain text, such as the "download my data" file. */
+export async function apiText(path: string): Promise<string> {
+  const res = await send(path, {});
+  if (!res.ok) return fail(res);
+  return res.text();
 }
 
 /** Fetch a path, optionally polling, with a reload function. */

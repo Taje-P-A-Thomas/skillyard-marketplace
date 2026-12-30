@@ -1,5 +1,7 @@
 import { neon } from "@neondatabase/serverless";
-import { SCHEMA, seed } from "./seed";
+import { upgradeData } from "./demo";
+import { SCHEMA, SCHEMA_VERSION, seed } from "./seed";
+import { setUpDatabase } from "./setup";
 
 type Row = Record<string, unknown>;
 type Runner = (text: string, params?: unknown[]) => Promise<Row[]>;
@@ -22,19 +24,23 @@ async function makeRunner(): Promise<Runner> {
     const pg = new PGlite();
     run = async (text, params = []) => (await pg.query<Row>(text, params)).rows;
   }
-  for (const stmt of SCHEMA) await run(stmt);
-  const [{ n }] = (await run("SELECT COUNT(*)::int AS n FROM users")) as { n: number }[];
-  if (n === 0) await seed(run);
+  // Race-safe first start (two cold starts at once), then skipped once the version is recorded.
+  await setUpDatabase(run, SCHEMA, seed, { version: SCHEMA_VERSION, upgrade: upgradeData });
   return run;
 }
 
-export async function q<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
+/** The shared query runner, set up (schema, sample data, upgrades) on first use. */
+export async function runner(): Promise<Runner> {
   if (!g.__syRunner)
     g.__syRunner = makeRunner().catch((e) => {
       g.__syRunner = undefined;
       throw e;
     });
-  const run = await g.__syRunner;
+  return g.__syRunner;
+}
+
+export async function q<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
+  const run = await runner();
   return (await run(text, params)) as T[];
 }
 

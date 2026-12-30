@@ -1,7 +1,7 @@
 import { hashPassword } from "./password";
 import { LISTINGS, REVIEWS, SELLERS } from "./seed-data";
 
-export { SCHEMA } from "./schema";
+export { SCHEMA, SCHEMA_VERSION } from "./schema";
 
 type Runner = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
 

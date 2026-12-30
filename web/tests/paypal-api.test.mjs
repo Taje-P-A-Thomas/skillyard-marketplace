@@ -149,7 +149,12 @@ describe("PayPal test checkout", () => {
     );
     assert.match(paid.ledger[0].note, /PayPal sandbox order GOODORDER000001, US\$\d+\.\d\d at demo rate/);
 
-    assert.equal((await payPaypal(id, "GOODORDER000001")).status, 409, "already paid");
+    // A repeat of the same payment (PayPal's approval, a reload, the phone app re-checking) is fine and funds nothing new.
+    const repeat = await payPaypal(id, "GOODORDER000001");
+    assert.equal(repeat.status, 200, "the same payment again is answered as done");
+    assert.equal((await repeat.json()).order.ledger.length, 1, "still one hold");
+    paypal.set("SECONDORDER0001", paypal.get("GOODORDER000001"));
+    assert.equal((await payPaypal(id, "SECONDORDER0001")).status, 409, "already paid");
     const other = await newOrder();
     const again = await payPaypal(other, "GOODORDER000001");
     assert.equal(again.status, 409);

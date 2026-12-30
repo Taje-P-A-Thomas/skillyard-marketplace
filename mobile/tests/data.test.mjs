@@ -41,7 +41,8 @@ describe('marketplace data', () => {
     ]) {
       assert.ok(STATUS[s]?.label, `missing ${s}`);
     }
-    assert.equal(STATUS.disputed.tone, 'red');
+    assert.equal(STATUS.disputed.tone, 'orange', 'a dispute needs a decision; red is only for errors');
+    for (const s of Object.values(STATUS)) assert.notEqual(s.tone, 'red');
   });
 
   it('matches the server fees (5% buyer fee, 10% commission)', () => {

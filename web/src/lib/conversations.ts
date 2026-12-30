@@ -1,5 +1,7 @@
 import { HttpError, type User } from "./auth";
-import { one, q } from "./db";
+import { one, q, runner } from "./db";
+import { checkDemoRoom } from "./demo";
+import { adminScope, assertMayModerate } from "./scope";
 
 // ---------- conversations ----------
 
@@ -14,14 +16,25 @@ export async function openConversation(u: User, listingId: number) {
   return c.id;
 }
 
+/** The conversation, if `u` is in it (or is an admin allowed to read it), else 403/404. */
 async function convFor(u: User, id: number) {
-  const c = await one<{ id: number; buyer_id: number; seller_id: number; listing_id: number }>(
-    "SELECT * FROM conversations WHERE id = $1",
+  const c = await one<{
+    id: number;
+    buyer_id: number;
+    seller_id: number;
+    listing_id: number;
+    buyer_email: string;
+    seller_email: string;
+  }>(
+    `SELECT c.id, c.buyer_id, c.seller_id, c.listing_id, b.email AS buyer_email, s.email AS seller_email
+     FROM conversations c JOIN users b ON b.id = c.buyer_id JOIN users s ON s.id = c.seller_id WHERE c.id = $1`,
     [id],
   );
   if (!c) throw new HttpError(404, "Conversation not found.");
-  if (u.role !== "admin" && c.buyer_id !== u.id && c.seller_id !== u.id)
-    throw new HttpError(403, "That conversation isn't yours.");
+  if (c.buyer_id === u.id || c.seller_id === u.id) return c;
+  const scope = adminScope(u);
+  if (!scope) throw new HttpError(403, "That conversation isn't yours.");
+  assertMayModerate(scope, [{ email: c.buyer_email }, { email: c.seller_email }]);
   return c;
 }
 
@@ -42,6 +55,7 @@ export async function listConversations(u: User) {
 }
 
 export async function getMessages(u: User, convId: number, after = 0) {
+  if (!Number.isFinite(after) || after < 0) after = 0;
   const c = await convFor(u, convId);
   const msgs = await q(
     "SELECT m.id, m.sender_id, m.body, m.kind, m.created_at, s.name AS sender_name, s.color AS sender_color FROM messages m JOIN users s ON s.id = m.sender_id WHERE m.conversation_id = $1 AND m.id > $2 ORDER BY m.id ASC",
@@ -62,6 +76,7 @@ export async function sendMessage(u: User, convId: number, body: string, kind = 
   await convFor(u, convId);
   const text = body.trim().slice(0, 2000);
   if (!text) throw new HttpError(400, "Write a message first.");
+  await checkDemoRoom(await runner(), u, "messages");
   const [m] = await q<{ id: number }>(
     "INSERT INTO messages (conversation_id, sender_id, body, kind) VALUES ($1,$2,$3,$4) RETURNING id",
     [convId, u.id, text, kind],

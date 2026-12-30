@@ -8,6 +8,15 @@ import { useApi } from '../lib/api';
 import { cat, CATEGORIES, type Listing } from '../lib/data';
 import { colors } from '../lib/theme';
 
+/** Quick filters: each sets one search parameter on the server (see GET /api/listings). */
+const FILTERS = [
+  { key: 'max', value: '5000', label: 'Up to J$5k' },
+  { key: 'max', value: '10000', label: 'Up to J$10k' },
+  { key: 'rating', value: '4.5', label: '4.5 stars +' },
+  { key: 'days', value: '3', label: 'Within 3 days' },
+] as const;
+type FilterKey = (typeof FILTERS)[number]['key'];
+
 const SORTS = [
   { id: 'popular', label: 'Popular' },
   { id: 'rating', label: 'Top rated' },
@@ -19,9 +28,11 @@ const SORTS = [
 const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
   <Pressable
     onPress={onPress}
+    accessibilityRole="button"
+    accessibilityState={{ selected: on }}
     style={{
       paddingHorizontal: 14,
-      height: 36,
+      minHeight: 44,
       borderRadius: 999,
       justifyContent: 'center',
       backgroundColor: on ? colors.ink : colors.surface,
@@ -39,7 +50,16 @@ export default function Search() {
   const [q, setQ] = useState(p.q ?? '');
   const [category, setCategory] = useState(p.category ?? '');
   const [sort, setSort] = useState(p.sort ?? 'popular');
-  const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(category ? { category } : {}), sort }).toString();
+  const [filters, setFilters] = useState<Partial<Record<FilterKey, string>>>({});
+  const toggle = (key: FilterKey, value: string) =>
+    setFilters((f) => ({ ...f, [key]: f[key] === value ? undefined : value }));
+  const active = Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) as Record<string, string>;
+  const qs = new URLSearchParams({
+    ...(q ? { q } : {}),
+    ...(category ? { category } : {}),
+    ...active,
+    sort,
+  }).toString();
   const { data, error, loading, reload } = useApi<{ listings: Listing[] }>(`/api/listings?${qs}`);
   const title = category ? cat(category).name : q ? `"${q}"` : 'All services';
 
@@ -89,6 +109,16 @@ export default function Search() {
             <Chip key={c.id} on={category === c.id} label={c.name} onPress={() => setCategory(c.id)} />
           ))}
         </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {FILTERS.map((f) => (
+            <Chip
+              key={f.key + f.value}
+              on={filters[f.key] === f.value}
+              label={f.label}
+              onPress={() => toggle(f.key, f.value)}
+            />
+          ))}
+        </ScrollView>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -98,7 +128,7 @@ export default function Search() {
             <Pressable
               key={s.id}
               onPress={() => setSort(s.id)}
-              style={{ minHeight: 32, justifyContent: 'center' }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
               accessibilityRole="button"
               accessibilityState={{ selected: sort === s.id }}
             >
@@ -126,7 +156,15 @@ export default function Search() {
           contentContainerStyle={{ padding: 18, gap: 14 }}
           renderItem={({ item, index }) => <GigCard index={index} l={item} />}
           ListEmptyComponent={
-            <Empty icon="search" title="Nothing matches yet" body="Try another word or a different category." />
+            <Empty
+              icon="search"
+              title="Nothing matches yet"
+              body={
+                Object.keys(active).length
+                  ? 'Try a bigger budget or turn a filter off.'
+                  : 'Try another word or a different category.'
+              }
+            />
           }
         />
       )}

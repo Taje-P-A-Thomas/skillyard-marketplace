@@ -1,12 +1,25 @@
 "use client";
 
-import { AlertTriangle, Ban, Coins, Landmark, ListChecks, ShieldCheck, Users } from "lucide-react";
+import { AlertTriangle, Coins, Landmark, ListChecks, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  AuditTab,
+  LedgerTab,
+  ListingsTab,
+  PayoutsTab,
+  Stat as Card,
+  UsersTab,
+  type AdminListing,
+  type AdminUser,
+  type AuditEntry,
+  type LedgerLine,
+  type Payouts,
+} from "@/components/AdminTabs";
 import { OrderList, type OrderLite } from "@/components/OrderList";
 import { useSession } from "@/components/session";
-import { Avatar, Badge, cat, Spinner } from "@/components/ui";
+import { cat, ErrorBox, Spinner } from "@/components/ui";
 import { ago, api, money, useApi } from "@/lib/client";
 
 type Data = {
@@ -31,39 +44,18 @@ type Data = {
     listing_title: string;
     buyer_name: string;
     seller_name: string;
+    actionable: boolean;
   }[];
-  users: {
-    id: number;
-    name: string;
-    email: string;
-    role: string;
-    color: string;
-    wallet: number;
-    suspended: boolean;
-    listings: number;
-    orders: number;
-  }[];
-  ledger: {
-    id: number;
-    order_id: number | null;
-    kind: string;
-    amount: number;
-    note: string;
-    created_at: string;
-    user_name: string | null;
-  }[];
-  listings: {
-    id: number;
-    title: string;
-    category: string;
-    status: string;
-    seller_name: string;
-    orders_count: number;
-  }[];
+  users: AdminUser[];
+  ledger: LedgerLine[];
+  listings: AdminListing[];
+  payouts: Payouts;
+  audit: AuditEntry[];
+  scope: "full" | "demo";
   orders: OrderLite[];
 };
 
-const TABS = ["Overview", "Disputes", "Users", "Listings", "Orders", "Ledger"] as const;
+const TABS = ["Overview", "Disputes", "Users", "Listings", "Orders", "Payouts", "Ledger", "Audit log"] as const;
 
 export default function Admin() {
   const { me, ready } = useSession();
@@ -71,21 +63,35 @@ export default function Admin() {
   useEffect(() => {
     if (ready && me?.role !== "admin") router.replace("/login?next=/admin");
   }, [ready, me, router]);
-  const { data, loading, reload } = useApi<Data>(me?.role === "admin" ? "/api/admin" : null);
+  const { data, loading, error, reload } = useApi<Data>(me?.role === "admin" ? "/api/admin" : null);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
+  const [actionError, setActionError] = useState("");
 
+  if (error && !data)
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16">
+        <ErrorBox message={error} />
+        <button className="btn-ghost mt-4" onClick={() => reload()}>
+          Try again
+        </button>
+      </div>
+    );
   if (loading || !data) return <Spinner />;
   const t = data.totals;
   const maxMonth = Math.max(1, ...data.byMonth.map((m) => m.gmv));
   const maxCat = Math.max(1, ...data.byCategory.map((c) => c.gmv));
-  const suspend = async (id: number, s: boolean) => {
-    await api(`/api/admin/users/${id}`, { body: { suspended: s } });
-    await reload();
+  const run = async (step: () => Promise<unknown>) => {
+    setActionError("");
+    try {
+      await step();
+      await reload();
+    } catch (e) {
+      setActionError((e as Error).message);
+    }
   };
-  const moderate = async (id: number, status: string) => {
-    await api(`/api/listings/${id}`, { method: "PATCH", body: { status } });
-    await reload();
-  };
+  const suspend = (id: number, s: boolean) => run(() => api(`/api/admin/users/${id}`, { body: { suspended: s } }));
+  const moderate = (id: number, status: string) =>
+    run(() => api(`/api/listings/${id}`, { method: "PATCH", body: { status } }));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -98,17 +104,29 @@ export default function Admin() {
           <h1 className="text-3xl font-black">Marketplace health</h1>
         </div>
       </div>
+      {data.scope === "demo" ? (
+        <p className="mt-4 rounded-xl bg-slate-100 px-4 py-2.5 text-sm text-slate-700">
+          Demo admin: you can act on the sample accounts. Real members show without their name or email, and only the
+          Skillyard team can act on them. Sample changes are put back after an hour.
+        </p>
+      ) : null}
+      {actionError ? (
+        <div className="mt-4" role="alert">
+          <ErrorBox message={actionError} />
+        </div>
+      ) : null}
 
       <div className="mt-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
         {TABS.map((x) => (
           <button
             key={x}
             onClick={() => setTab(x)}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold ${tab === x ? "bg-white shadow" : "text-slate-500"}`}
+            className={`min-h-11 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold ${tab === x ? "bg-white shadow" : "text-slate-600"}`}
+            aria-pressed={tab === x}
           >
             {x}
             {x === "Disputes" && t.disputes ? (
-              <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-xs text-white">{t.disputes}</span>
+              <span className="ml-1.5 rounded-full bg-orange-100 px-1.5 text-xs text-orange-900">{t.disputes}</span>
             ) : null}
           </button>
         ))}
@@ -181,7 +199,7 @@ export default function Admin() {
           {data.disputes.length ? (
             <button
               onClick={() => setTab("Disputes")}
-              className="flex w-full items-center gap-3 rounded-2xl bg-red-50 p-4 text-left text-red-800"
+              className="flex w-full items-center gap-3 rounded-2xl bg-orange-50 p-4 text-left text-orange-900 ring-1 ring-orange-200"
             >
               <AlertTriangle /> {data.disputes.length} dispute{data.disputes.length > 1 ? "s" : ""} waiting for a
               decision
@@ -194,7 +212,13 @@ export default function Admin() {
         <div className="mt-6 space-y-3">
           {data.disputes.length ? (
             data.disputes.map((d) => (
-              <Link key={d.id} href={`/orders/${d.id}`} className="card block p-4 hover:-translate-y-0.5">
+              <Link
+                key={d.id}
+                href={d.actionable ? `/orders/${d.id}` : "#"}
+                aria-disabled={!d.actionable}
+                onClick={(e) => (d.actionable ? null : e.preventDefault())}
+                className="card block p-4 hover:-translate-y-0.5"
+              >
                 <div className="flex justify-between gap-3">
                   <p className="font-semibold">
                     Order #{d.id} · {d.listing_title}
@@ -204,8 +228,16 @@ export default function Admin() {
                 <p className="mt-1 text-sm text-slate-500">
                   {d.buyer_name} vs {d.seller_name} · opened {ago(d.created_at)}
                 </p>
-                <p className="mt-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">{d.dispute_reason}</p>
-                <p className="mt-2 text-sm font-semibold text-brand-700">Review the chat and decide →</p>
+                {d.actionable ? (
+                  <>
+                    <p className="mt-2 rounded-xl bg-orange-50 p-3 text-sm text-orange-900">{d.dispute_reason}</p>
+                    <p className="mt-2 text-sm font-semibold text-brand-700">Review the chat and decide →</p>
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-slate-500">
+                    Between real members: the Skillyard team decides this one.
+                  </p>
+                )}
               </Link>
             ))
           ) : (
@@ -214,87 +246,9 @@ export default function Admin() {
         </div>
       ) : null}
 
-      {tab === "Users" ? (
-        <div className="card mt-6 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-400">
-              <tr>
-                <th className="p-3">Member</th>
-                <th>Role</th>
-                <th>Services</th>
-                <th>Orders</th>
-                <th>Wallet</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.users.map((u) => (
-                <tr key={u.id} className="border-t border-slate-100">
-                  <td className="flex items-center gap-2 p-3">
-                    <Avatar name={u.name} color={u.color} size={28} />
-                    <div>
-                      <p className="font-semibold">{u.name}</p>
-                      <p className="text-xs text-slate-400">{u.email}</p>
-                    </div>
-                  </td>
-                  <td className="capitalize">{u.role}</td>
-                  <td>{u.listings}</td>
-                  <td>{u.orders}</td>
-                  <td>{money(u.wallet)}</td>
-                  <td className="pr-3 text-right">
-                    {u.role !== "admin" ? (
-                      <button
-                        onClick={() => suspend(u.id, !u.suspended)}
-                        className={u.suspended ? "btn-ghost px-3 py-1.5" : "btn-danger px-3 py-1.5"}
-                      >
-                        {u.suspended ? (
-                          "Restore"
-                        ) : (
-                          <>
-                            <Ban size={14} /> Suspend
-                          </>
-                        )}
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+      {tab === "Users" ? <UsersTab users={data.users} suspend={suspend} /> : null}
 
-      {tab === "Listings" ? (
-        <div className="mt-6 space-y-2">
-          {data.listings.map((l) => (
-            <div key={l.id} className="card flex flex-wrap items-center gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <Link href={`/gig/${l.id}`} className="font-semibold hover:text-brand-700">
-                  {l.title}
-                </Link>
-                <p className="text-xs text-slate-500">
-                  {l.seller_name} · {cat(l.category).name} · {l.orders_count} orders
-                </p>
-              </div>
-              <Badge status={l.status} />
-              {l.status !== "active" ? (
-                <button onClick={() => moderate(l.id, "active")} className="btn-ghost px-3 py-1.5">
-                  Restore
-                </button>
-              ) : (
-                <button onClick={() => moderate(l.id, "paused")} className="btn-ghost px-3 py-1.5">
-                  Pause
-                </button>
-              )}
-              {l.status !== "removed" ? (
-                <button onClick={() => moderate(l.id, "removed")} className="btn-danger px-3 py-1.5">
-                  Remove
-                </button>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {tab === "Listings" ? <ListingsTab listings={data.listings} moderate={moderate} /> : null}
 
       {tab === "Orders" ? (
         <div className="mt-6">
@@ -302,58 +256,11 @@ export default function Admin() {
         </div>
       ) : null}
 
-      {tab === "Ledger" ? (
-        <div className="card mt-6 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-400">
-              <tr>
-                <th className="p-3">When</th>
-                <th>Type</th>
-                <th>Who</th>
-                <th>Note</th>
-                <th className="pr-3 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.ledger.map((g) => (
-                <tr key={g.id} className="border-t border-slate-100">
-                  <td className="whitespace-nowrap p-3 text-slate-500">{ago(g.created_at)}</td>
-                  <td>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.kind === "hold" ? "bg-blue-50 text-blue-700" : g.kind === "release" ? "bg-emerald-50 text-emerald-700" : g.kind === "refund" ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-600"}`}
-                    >
-                      {g.kind}
-                    </span>
-                  </td>
-                  <td>{g.user_name || "Skillyard"}</td>
-                  <td className="text-slate-500">
-                    {g.order_id ? (
-                      <Link href={`/orders/${g.order_id}`} className="hover:underline">
-                        #{g.order_id}
-                      </Link>
-                    ) : null}{" "}
-                    {g.note}
-                  </td>
-                  <td className="pr-3 text-right font-semibold">{money(g.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-    </div>
-  );
-}
+      {tab === "Payouts" ? <PayoutsTab p={data.payouts} /> : null}
 
-function Card({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint: string }) {
-  return (
-    <div className="card p-5">
-      <p className="flex items-center gap-2 text-sm text-slate-500">
-        {icon}
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-black">{value}</p>
-      <p className="mt-1 text-xs text-slate-500">{hint}</p>
+      {tab === "Ledger" ? <LedgerTab ledger={data.ledger} /> : null}
+
+      {tab === "Audit log" ? <AuditTab audit={data.audit} /> : null}
     </div>
   );
 }

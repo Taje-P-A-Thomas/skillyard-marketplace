@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, LogOut, MessageCircle, Package, Search, ShieldCheck, Store } from "lucide-react";
+import { Download, LayoutDashboard, LogOut, MessageCircle, Package, Search, ShieldCheck, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -84,7 +84,7 @@ export function Nav() {
                     <p className="font-semibold">{me.name}</p>
                     <p className="text-xs capitalize text-slate-500">{me.role} account</p>
                   </div>
-                  <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Try another view
                   </p>
                   {(["buyer", "seller", "admin"] as const)
@@ -98,13 +98,20 @@ export function Nav() {
                         Switch to demo {r}
                       </button>
                     ))}
+                  <a
+                    href="/api/export"
+                    download
+                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-slate-50"
+                  >
+                    <Download size={14} /> Download my data
+                  </a>
                   <button
                     onClick={async () => {
                       setMenu(false);
                       await logout();
                       router.push("/");
                     }}
-                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-red-600 hover:bg-red-50"
+                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-700 hover:bg-slate-100"
                   >
                     <LogOut size={14} /> Sign out
                   </button>

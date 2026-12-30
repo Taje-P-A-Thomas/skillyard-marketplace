@@ -71,7 +71,7 @@ export function Chat({ id, className = "", header = true }: { id: number; classN
                 className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${m.sender_id === me?.id ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm bg-white ring-1 ring-slate-200"}`}
               >
                 {m.body}
-                <div className={`mt-0.5 text-[10px] ${m.sender_id === me?.id ? "text-emerald-100" : "text-slate-400"}`}>
+                <div className={`mt-0.5 text-[10px] ${m.sender_id === me?.id ? "text-emerald-100" : "text-slate-500"}`}>
                   {new Date(m.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
                 </div>
               </div>
@@ -79,7 +79,7 @@ export function Chat({ id, className = "", header = true }: { id: number; classN
           ),
         )}
         {data && !data.messages.length ? (
-          <p className="py-8 text-center text-sm text-slate-400">Say hello and share the details of what you need.</p>
+          <p className="py-8 text-center text-sm text-slate-500">Say hello and share the details of what you need.</p>
         ) : null}
         <div ref={end} />
       </div>

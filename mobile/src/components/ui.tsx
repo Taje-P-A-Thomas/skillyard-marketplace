@@ -106,6 +106,7 @@ const TONES = {
   green: [colors.accentSoft, colors.accentDark],
   amber: [colors.amberSoft, colors.amber],
   blue: [colors.blueSoft, colors.blue],
+  orange: [colors.orangeSoft, colors.orange],
   red: [colors.dangerSoft, colors.danger],
   gray: [colors.surface2, colors.textDim],
 } as const;

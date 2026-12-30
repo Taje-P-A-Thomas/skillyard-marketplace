@@ -66,22 +66,25 @@ export function Stars({ value, count }: { value: number; count?: number }) {
     <span className="inline-flex items-center gap-1 text-sm">
       <Star size={14} className="fill-sun-400 text-sun-400" />
       <span className="font-semibold">{value ? value.toFixed(1) : "New"}</span>
-      {count !== undefined ? <span className="text-slate-400">({count})</span> : null}
+      {count !== undefined ? <span className="text-slate-500">({count})</span> : null}
     </span>
   );
 }
 
+// Colour roles: green = done (completed, active), amber = waiting on someone (delivered and
+// ready to review, paused), orange = needs a decision (dispute), blue = in progress, slate =
+// neutral or closed. Red is kept for errors and destructive buttons only.
 const STATUS: Record<string, { label: string; cls: string }> = {
   awaiting_payment: { label: "Awaiting payment", cls: "bg-slate-100 text-slate-600" },
   in_progress: { label: "In progress", cls: "bg-blue-50 text-blue-700" },
   delivered: { label: "Delivered", cls: "bg-amber-50 text-amber-700" },
   completed: { label: "Completed", cls: "bg-emerald-50 text-emerald-700" },
-  disputed: { label: "In dispute", cls: "bg-red-50 text-red-700" },
+  disputed: { label: "In dispute", cls: "bg-orange-100 text-orange-800" },
   refunded: { label: "Refunded", cls: "bg-slate-100 text-slate-600" },
   cancelled: { label: "Cancelled", cls: "bg-slate-100 text-slate-500" },
   active: { label: "Active", cls: "bg-emerald-50 text-emerald-700" },
   paused: { label: "Paused", cls: "bg-amber-50 text-amber-700" },
-  removed: { label: "Removed", cls: "bg-red-50 text-red-700" },
+  removed: { label: "Removed", cls: "bg-slate-200 text-slate-700" },
 };
 export function Badge({ status }: { status: string }) {
   const s = STATUS[status] || { label: status, cls: "bg-slate-100 text-slate-600" };

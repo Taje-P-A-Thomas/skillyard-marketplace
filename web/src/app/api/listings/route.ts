@@ -1,15 +1,9 @@
 import { handle, requireUser } from "@/lib/auth";
-import { createListing, searchListings } from "@/lib/market";
+import { createListing, searchListings, searchOptionsFrom } from "@/lib/market";
 
 export const GET = handle(async (req: Request) => {
-  const u = new URL(req.url).searchParams;
-  return Response.json({
-    listings: await searchListings({
-      q: u.get("q") || undefined,
-      category: u.get("category") || undefined,
-      sort: u.get("sort") || undefined,
-    }),
-  });
+  // ?q=&category=&sort=popular|rating|price|new&min=&max=&rating=&days=
+  return Response.json({ listings: await searchListings(searchOptionsFrom(new URL(req.url).searchParams)) });
 });
 
 export const POST = handle(async (req: Request) => {

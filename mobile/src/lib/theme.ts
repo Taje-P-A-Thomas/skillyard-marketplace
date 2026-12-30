@@ -12,6 +12,8 @@ export const colors = {
   gold: '#F5B301',
   amber: '#B45309',
   amberSoft: '#FEF3C7',
+  orange: '#C2410C',
+  orangeSoft: '#FFEDD5',
   danger: '#C82424',
   dangerSoft: '#FEE2E2',
   blue: '#1D4ED8',

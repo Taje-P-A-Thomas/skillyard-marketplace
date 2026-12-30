@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { one } from "./db";
+import { DemoFullError } from "./demo";
 import { readPayToken, readToken, SessionSecretError, signToken } from "./password";
+import { adminEmails, isDemoEmail } from "./scope";
 
 export type User = {
   id: number;
@@ -12,7 +14,17 @@ export type User = {
   color: string;
   wallet: number;
   suspended: boolean;
+  /** One of the shared sample accounts (made-up .demo email). */
+  demo: boolean;
 };
+
+const USER_COLUMNS = "id, name, email, role, headline, location, color, wallet, suspended";
+
+/** Adds what is worked out rather than stored: demo accounts, and admins from ADMIN_EMAILS. */
+function withAccess(u: Omit<User, "demo">): User {
+  const role = adminEmails().has(u.email.toLowerCase()) ? "admin" : u.role;
+  return { ...u, role, demo: isDemoEmail(u.email) };
+}
 
 export const COOKIE = "sy_session";
 const WEEK = 7 * 24 * 3600 * 1000;
@@ -29,11 +41,8 @@ export async function currentUser(req?: Request): Promise<User | null> {
   if (!token) token = (await cookies()).get(COOKIE)?.value;
   const p = readToken(token);
   if (!p) return null;
-  const u = await one<User>(
-    "SELECT id, name, email, role, headline, location, color, wallet, suspended FROM users WHERE id = $1",
-    [p.uid],
-  );
-  return u && !u.suspended ? u : null;
+  const u = await one<Omit<User, "demo">>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [p.uid]);
+  return u && !u.suspended ? withAccess(u) : null;
 }
 
 /**
@@ -43,14 +52,9 @@ export async function currentUser(req?: Request): Promise<User | null> {
 export async function payingUser(req: Request, orderId: number, linkToken: string | null | undefined) {
   if (!linkToken) return requireUser(req);
   const uid = readPayToken(linkToken, orderId);
-  const u = uid
-    ? await one<User>(
-        "SELECT id, name, email, role, headline, location, color, wallet, suspended FROM users WHERE id = $1",
-        [uid],
-      )
-    : null;
+  const u = uid ? await one<Omit<User, "demo">>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [uid]) : null;
   if (!u || u.suspended) throw new HttpError(401, "This payment link has expired. Open it again from the app.");
-  return u;
+  return withAccess(u);
 }
 
 export class HttpError extends Error {
@@ -76,6 +80,7 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       return await fn(...args);
     } catch (e) {
       if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
+      if (e instanceof DemoFullError) return Response.json({ error: e.message }, { status: 409 });
       if (e instanceof SessionSecretError) {
         console.error(e.message);
         return Response.json({ error: e.publicMessage }, { status: 503 });

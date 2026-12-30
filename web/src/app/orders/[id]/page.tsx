@@ -136,7 +136,7 @@ function OrderInner() {
                 <div key={s.key} className="flex flex-1 items-center last:flex-none">
                   <div className="flex flex-col items-center gap-1.5">
                     <div
-                      className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${i <= step ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-400"} ${o.status === "disputed" && i === 2 ? "!bg-red-500" : ""}`}
+                      className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${i <= step ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-400"} ${o.status === "disputed" && i === 2 ? "!bg-orange-700" : ""}`}
                     >
                       {i < step || o.status === "completed" ? <CheckCircle2 size={18} /> : i + 1}
                     </div>
@@ -168,7 +168,7 @@ function OrderInner() {
             {o.dispute_reason ? (
               <>
                 <h2 className="pt-2 font-bold">Dispute</h2>
-                <p className="flex gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                <p className="flex gap-2 rounded-xl bg-orange-50 p-3 text-sm text-orange-900">
                   <AlertTriangle size={16} className="shrink-0" /> {o.dispute_reason}
                 </p>
               </>
@@ -375,7 +375,7 @@ function OrderInner() {
                     {g.kind} · {g.note}
                   </span>
                   <span
-                    className={`font-semibold ${g.kind === "refund" ? "text-red-600" : g.kind === "release" ? "text-brand-700" : ""}`}
+                    className={`font-semibold ${g.kind === "refund" ? "text-slate-700" : g.kind === "release" ? "text-brand-700" : ""}`}
                   >
                     {money(g.amount)}
                   </span>

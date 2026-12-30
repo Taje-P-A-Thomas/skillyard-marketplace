@@ -66,13 +66,15 @@ export type OrderRow = {
 export const BUYER_FEE = 0.05;
 export const COMMISSION = 0.1;
 
-export const STATUS: Record<string, { label: string; tone: 'green' | 'amber' | 'blue' | 'red' | 'gray' }> = {
+// Colour roles: green = done, amber = waiting on someone, orange = needs a decision (dispute),
+// blue = in progress, gray = neutral or closed. Red is kept for errors and destructive buttons.
+export const STATUS: Record<string, { label: string; tone: 'green' | 'amber' | 'blue' | 'orange' | 'red' | 'gray' }> = {
   awaiting_payment: { label: 'Awaiting payment', tone: 'gray' },
   in_progress: { label: 'In progress', tone: 'blue' },
   delivered: { label: 'Delivered', tone: 'amber' },
   completed: { label: 'Completed', tone: 'green' },
   cancelled: { label: 'Cancelled', tone: 'gray' },
-  disputed: { label: 'In dispute', tone: 'red' },
+  disputed: { label: 'In dispute', tone: 'orange' },
   refunded: { label: 'Refunded', tone: 'gray' },
 };
 

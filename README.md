@@ -36,7 +36,24 @@ This is a portfolio concept. The brand, people and listings are made up, and no 
 - **Buyers:** search and browse by category, gig pages with three packages, checkout with a demo card or PayPal (test sandbox), order tracking, chat with the seller, approve / ask for a revision / open a dispute, reviews.
 - **Sellers:** dashboard with earnings, wallet and payout, active orders, deliver work, create and pause listings.
 - **Escrow:** the buyer pays the price plus a 5% service fee into escrow. On approval the seller gets the price minus a 10% commission. Cancelling before delivery refunds the buyer. Every movement is written to a ledger.
-- **Admin panel:** marketplace totals, sales charts, dispute resolution (refund or release), suspend users, pause listings, all orders and the full ledger.
+- **Admin panel:** marketplace totals, sales charts, dispute resolution (refund or release), suspend users, pause or remove listings, all orders, payouts (sandbox), the full ledger and an audit log of every admin action.
+- **Search filters:** budget (basic package price), minimum rating and delivery time, on top of words, category and sort (web and phone).
+- **Download my data:** everything Skillyard keeps about you (profile, listings, orders on both sides with their ledger lines, chats, reviews written and received, wallet movements) as one JSON file (web: account menu; phone: Profile > Share my data).
+- **Sign-in protection:** 10 failed sign-ins per network address in 10 minutes, and 5 sign-ups per hour, then a pause. Counted in Postgres (only a hash of the address is kept).
+
+## Money moves once
+
+Every escrow step (pay, deliver, ask for changes, approve, cancel, dispute, settle) changes the order only from the status it expects, and the money parts (the hold, the release to the seller's wallet with Skillyard's fee, a refund) are written in the same single statement as the status change (`web/src/lib/escrow.ts`). So a double tap, two tabs or the phone and web at once can't release or refund twice: the second request gets "This order has already moved on". A seller's payout reads and empties the wallet in one locked statement, so two taps pay out once. The same PayPal payment sent twice for the same order (approval plus a reload) is answered as done without a second hold; a PayPal payment used for another order is refused.
+
+## The demo admin is sandboxed
+
+Anyone can tap into the demo admin, so it gets a sandbox: it sees the marketplace totals, but members who signed up themselves show as "Member #N" with no email, their dispute text is hidden, and it can only suspend, moderate, settle or open chats for the sample accounts. A real admin is an account whose email is in `ADMIN_EMAILS` on the server (comma-separated); it gets the full panel. Every admin action goes in the audit log.
+
+**Keeping the demo tidy:** unpaid orders expire after a day (for everyone), a sample member suspended or a sample listing paused or removed during a visit is put back an hour later, listings visitors add as the demo seller come down after a day, and each demo account can place 30 orders, add 10 listings and send 200 messages a day ("Sign up free to keep going"). Sign-up refuses the made-up `@skillyard.demo` and `@buyers.demo` addresses.
+
+## Colour roles
+
+Green is the brand and the one colour for main buttons. It was deepened so white button text and green links pass WCAG AA: `brand-600` #059669 -> #047857 (white text 3.8:1 -> 5.5:1) and `brand-700` #047857 -> #065F46. Statuses: green = done (completed, active, payouts), amber = waiting on someone (delivered and ready to review, paused), orange = needs a decision (disputes, #C2410C on #FFEDD5), blue = in progress, slate = neutral or closed (cancelled, refunded, removed). Red is kept for errors and destructive buttons (Suspend, Remove) only. Grey helper text was raised from slate-400 to slate-500 for AA.
 
 ## Pay with PayPal (test sandbox)
 
@@ -68,7 +85,7 @@ One tap on the home page or the sign-in page signs you in. The password for each
 |---|---|
 | Buyer | maya@skillyard.demo |
 | Seller | dwayne@skillyard.demo |
-| Admin | admin@skillyard.demo |
+| Admin (sandboxed, see above) | admin@skillyard.demo |
 
 ## Stack
 
@@ -85,7 +102,46 @@ Phone app (Expo) ──Bearer token──┐
 Web pages (React) ──cookie───────┘                                                    or PGlite locally
 ```
 
-All money rules live in `web/src/lib/market.ts` (`orderAction`), so the web and phone apps can't disagree about escrow.
+All money rules live on the server (`orderAction` in `web/src/lib/orders.ts`, money moves in `escrow.ts`), so the web and phone apps can't disagree about escrow.
+
+### Data model
+
+| Table | What it holds |
+|---|---|
+| `users` | Members: scrypt password hash, role (buyer, seller, admin), wallet, suspended |
+| `listings` | Services with three packages (JSON), status (active, paused, removed) |
+| `orders` | Package, price, fees, status, brief, delivery, dispute; `paypal_order_id` is unique |
+| `conversations`, `messages` | One chat per buyer and listing, with order events in it |
+| `reviews` | One per completed order |
+| `ledger` | Every money movement: hold, release, fee, refund, payout |
+| `admin_log` | Audit log of admin actions |
+| `sign_in_attempts` | Failed sign-ins and sign-ups per hashed network address |
+| `meta`, `app_setup`, `app_schema`, `app_jobs` | First-run claim, schema version, demo upkeep timestamps |
+
+The schema is created and upgraded on first use (`web/src/lib/schema.ts`, `setup.ts`): safe when two server instances start together, and skipped entirely once the database records the current version.
+
+### API
+
+| Route | What it does |
+|---|---|
+| `POST /api/auth/signup`, `/login`, `/demo`, `/logout`, `GET /api/me` | Accounts and sessions |
+| `GET /api/listings?q=&category=&sort=&min=&max=&rating=&days=`, `POST /api/listings` | Search and create services |
+| `GET/PATCH /api/listings/[id]` | A service; pause, restore, remove |
+| `GET/POST /api/orders`, `GET/POST /api/orders/[id]` | Orders and every escrow step |
+| `/api/orders/[id]/paypal`, `/api/orders/[id]/pay-link`, `GET /api/paypal` | PayPal sandbox checkout |
+| `GET/POST /api/conversations`, `/api/conversations/[id]` | Chats |
+| `GET /api/seller`, `POST /api/seller/withdraw` | Seller dashboard and demo payout |
+| `GET /api/admin`, `POST /api/admin/users/[id]` | Admin panel (sandboxed for the demo admin) |
+| `GET /api/export` | Download my data (JSON) |
+
+### Settings
+
+| Setting | What it is |
+|---|---|
+| `DATABASE_URL` | Neon Postgres (without it, an in-memory PGlite database is used) |
+| `SESSION_SECRET` | Long random string that signs sessions (required on a deployed server) |
+| `ADMIN_EMAILS` | Optional: comma-separated emails that get the full admin panel |
+| `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` | Optional PayPal sandbox |
 
 ## Run it
 
