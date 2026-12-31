@@ -12,9 +12,20 @@ This is a portfolio concept. The brand, people and listings are made up, and no 
 
 ### Web
 
-![web-home](docs/screenshots/web-home.png)
-![web-order-escrow](docs/screenshots/web-order-escrow.png)
-![web-admin](docs/screenshots/web-admin.png)
+![The home page, signed in as the demo buyer](docs/screenshots/web-home.jpg)
+_The home page, signed in as the demo buyer._
+
+![Search with the new budget, rating and delivery-time filters](docs/screenshots/web-search-filters.jpg)
+_Search with the new budget, rating and delivery-time filters._
+
+![An order held in escrow, with the money breakdown and the chat with the seller](docs/screenshots/web-order-escrow.jpg)
+_An order held in escrow, with the money breakdown and the chat with the seller._
+
+![The sandboxed demo admin: marketplace health, sales by month and by category](docs/screenshots/web-admin.jpg)
+_The sandboxed demo admin: marketplace health, sales by month and by category._
+
+![Payouts (sandbox): money waiting in sellers' wallets and the latest payouts](docs/screenshots/web-admin-payouts.jpg)
+_Payouts (sandbox): money waiting in sellers' wallets and the latest payouts._
 
 ### Phone
 
