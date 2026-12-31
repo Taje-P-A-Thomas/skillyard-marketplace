@@ -7,7 +7,7 @@ import { Suspense, useState } from "react";
 import { Chat } from "@/components/Chat";
 import { useSession } from "@/components/session";
 import { Avatar, Badge, ErrorBox, GigArt, Spinner } from "@/components/ui";
-import { api, money, useApi } from "@/lib/client";
+import { api, ledgerLabel, money, useApi } from "@/lib/client";
 
 type Order = {
   id: number;
@@ -371,9 +371,7 @@ function OrderInner() {
             <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
               {o.ledger.map((g, i) => (
                 <div key={i} className="flex items-center justify-between text-xs">
-                  <span className="capitalize text-slate-600">
-                    {g.kind} · {g.note}
-                  </span>
+                  <span className="text-slate-600">{ledgerLabel(g.kind, g.note)}</span>
                   <span
                     className={`font-semibold ${g.kind === "refund" ? "text-slate-700" : g.kind === "release" ? "text-brand-700" : ""}`}
                   >

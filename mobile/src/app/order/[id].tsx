@@ -466,7 +466,7 @@ export default function OrderScreen() {
           {o.ledger.map((g, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
               <Badge
-                label={g.kind}
+                label={g.kind.charAt(0).toUpperCase() + g.kind.slice(1)}
                 tone={
                   g.kind === 'release' ? 'green' : g.kind === 'refund' ? 'amber' : g.kind === 'hold' ? 'blue' : 'gray'
                 }

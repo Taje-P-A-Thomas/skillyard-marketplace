@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
-import { ago, money } from "../src/lib/client.ts";
+import { ago, ledgerLabel, money } from "../src/lib/client.ts";
 
 describe("display formatters", () => {
   afterEach(() => mock.timers.reset());
+
+  it("writes ledger labels in sentence case", () => {
+    assert.equal(ledgerLabel("hold", "Buyer paid into escrow"), "Hold · Buyer paid into escrow");
+    assert.equal(ledgerLabel("release", "released to seller (PayPal)"), "Release · Released to seller (PayPal)");
+    assert.equal(ledgerLabel("fee", ""), "Fee");
+  });
 
   it("formats Jamaican dollars", () => {
     assert.equal(money(25000), "J$25,000");

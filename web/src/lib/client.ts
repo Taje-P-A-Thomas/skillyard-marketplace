@@ -51,6 +51,12 @@ export function useApi<T>(path: string | null, opts: { poll?: number } = {}) {
   return { data, error, loading, reload: load, setData };
 }
 
+/** Sentence case: the first letter up, the rest as written ("buyer paid" -> "Buyer paid"). */
+const sentence = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+/** A ledger line's label in sentence case, such as "Hold · Buyer paid into escrow". */
+export const ledgerLabel = (kind: string, note: string) =>
+  [sentence(kind), sentence(note.trim())].filter(Boolean).join(" · ");
+
 export const money = (n: number) => "J$" + Math.round(n || 0).toLocaleString("en-US");
 export const ago = (iso: string) => {
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
