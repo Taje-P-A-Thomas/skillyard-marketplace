@@ -4,7 +4,7 @@
 
 A local services marketplace for Jamaica, in the spirit of Fiverr. Designers, photographers, tutors, plumbers, braiders and caterers list their services; buyers book them, chat, pay into escrow and release the money when they're happy with the work.
 
-This is a portfolio concept. The brand, people and listings are made up, and no real money moves: payments are a mock escrow ledger.
+This is a portfolio concept. Designed and Developed by Tajé Pierre André Thomas. The brand, people and listings are made up, and no real money moves: payments are a mock escrow ledger.
 
 **Live web app:** https://skillyard-marketplace.vercel.app
 

@@ -166,8 +166,9 @@ export default function Profile() {
         <Card style={{ gap: 8 }}>
           <Text style={ui.h2}>About Skillyard</Text>
           <Text style={{ color: colors.textDim, lineHeight: 20 }}>
-            A portfolio concept of a local services marketplace for Jamaica. The people, services and payments are made
-            up. Payments go into a mock escrow, and no real money moves.
+            A portfolio concept of a local services marketplace for Jamaica. Designed and Developed by Tajé Pierre André
+            Thomas. The people, services and payments are made up. Payments go into a mock escrow, and no real money
+            moves.
           </Text>
           <Pressable
             onPress={() => Linking.openURL(API_URL)}

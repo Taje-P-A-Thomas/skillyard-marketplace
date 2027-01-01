@@ -20,8 +20,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           <main className="flex-1">{children}</main>
           <footer className="border-t border-slate-200 bg-white py-8 text-center text-xs text-slate-500">
-            Skillyard is a portfolio concept by Taje Thomas. People, services and payments here are made up, and no real
-            money moves.
+            Skillyard is a portfolio concept. Designed and Developed by Tajé Pierre André Thomas. People, services and
+            payments here are made up, and no real money moves.
           </footer>
         </SessionProvider>
       </body>
